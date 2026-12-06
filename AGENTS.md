@@ -46,3 +46,20 @@ Concrete API and naming requirements:
 - The consumer API's entrypoint function always receives an object as sole parameter, with at least an `adapter` property typed using the spec types from the adapter API that can be passed.
 - The adapter API mandates only implementing the lowest common denominator of properties and methods that the consumer API requires. The consumer API can offer convenience methods that call the lower-level methods.
 - Every concrete implementation of the spec lives in its own package or its own entrypoint. It must export either a `create<Name><Domain>()` function which returns an implementation of the main adapter spec type (or a `Promise` with it), or a constant `<name><Domain>` which holds the implementation. If applicable, both can be exported; in that case the constant must hold the same type that the function would return when called without any arguments.
+- If an abstraction layer requires custom error classes, they can be shared between the consumer-facing API and the adapter-facing API. All error classes must exclusively reside and imported from a separate package entrypoint called `errors`.
+
+Required directory structure:
+
+- `spec/`
+  - `v<version>/`
+    - `<domain>-adapter-v<version>.ts`
+    - `index.ts`
+  - `index.ts`
+- `errors/` _(optional)_
+  - `*-error.ts`
+  - `index.ts`
+- `<domain>.ts`
+- `create-<domain>.ts`
+- `index.ts`
+
+The directories and other naming and export conventions are enforced via `konsistent`.

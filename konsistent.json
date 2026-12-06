@@ -45,13 +45,13 @@
           }
         },
         {
-          "name": "package-index-must-be-barrel-file",
-          "for": { "files": ["index.ts"] },
+          "name": "package-index-files-must-be-barrel-files",
+          "for": { "files": ["index.ts", "**/index.ts"] },
           "must": {
             "areBarrelFiles": true
           },
           "mustNot": {
-            "haveFiles": ["index.test.ts"]
+            "haveFiles": ["index.test.ts", "index.test-d.ts"]
           }
         },
         {
@@ -64,7 +64,175 @@
         {
           "name": "package-must-use-util-directory-instead-of-utils",
           "mustNot": {
-            "haveDirectories": ["utils"]
+            "haveDirectories": ["utils"],
+            "haveFiles": ["util.ts", "utils.ts"]
+          }
+        },
+        {
+          "name": "package-must-use-errors-directory-instead-of-error",
+          "mustNot": {
+            "haveDirectories": ["error"],
+            "haveFiles": ["error.ts", "errors.ts"]
+          }
+        }
+      ]
+    },
+    {
+      "name": "consumer-adapter-abstraction-package-must-follow-required-structure",
+      "description": "Every package providing a consumer / adapter abstraction must follow the required structure.",
+      "paths": [
+        "packages/{packageName:matches(^(blobstore)|(filesystem)$)}/src"
+      ],
+      "must": [
+        {
+          "name": "package-must-have-consumer-type-files-and-spec-entrypoint",
+          "must": {
+            "haveFiles": [
+              "index.ts",
+              "spec/index.ts",
+              "${packageName}.ts",
+              "create-${packageName}.ts"
+            ],
+            "haveDirectories": ["spec/v1"]
+          }
+        },
+        {
+          "name": "package-spec-files-must-not-import-or-export-prohibited-outside-symbols",
+          "for": { "files": ["spec/v{version:matches(^[0-9]+$)}/*.ts"] },
+          "mustNot": {
+            "importValuesFrom": ["../*", "!../errors"],
+            "importTypesFrom": ["../*", "!../errors"],
+            "exportValuesFrom": ["../*"],
+            "exportTypesFrom": ["../*"]
+          }
+        },
+        {
+          "name": "package-must-have-versioned-adapter-spec-file",
+          "for": { "files": ["spec/v{version:matches(^[0-9]+$)}/index.ts"] },
+          "must": {
+            "haveFiles": ["${packageName}-adapter-v${version}.ts"],
+            "exportTypes": [
+              {
+                "name": "${packageName.toPascalCase()}AdapterV${version}",
+                "from": "./${packageName}-adapter-v${version}"
+              }
+            ]
+          }
+        },
+        {
+          "name": "package-adapter-spec-file-must-export-versioned-adapter-type",
+          "for": {
+            "files": [
+              "spec/v{version:matches(^[0-9]+$)}/${packageName}-adapter-v{version:matches(^[0-9]+$)}"
+            ]
+          },
+          "must": {
+            "exportTypes": [
+              {
+                "name": "${packageName.toPascalCase()}AdapterV${version}"
+              }
+            ]
+          }
+        },
+        {
+          "name": "package-consumer-class-file-must-export-consumer-class",
+          "for": { "files": ["${packageName}.ts"] },
+          "must": {
+            "exportClasses": [
+              {
+                "name": "${packageName.toPascalCase()}"
+              }
+            ],
+            "exportTypes": [
+              {
+                "name": "Create${packageName.toPascalCase()}Options"
+              }
+            ]
+          }
+        },
+        {
+          "name": "package-consumer-creator-file-must-export-consumer-class",
+          "for": { "files": ["create-${packageName}.ts"] },
+          "must": {
+            "importValues": [
+              {
+                "name": "${packageName.toPascalCase()}",
+                "from": "./${packageName}"
+              }
+            ],
+            "importTypes": [
+              {
+                "name": "Create${packageName.toPascalCase()}Options",
+                "from": "./${packageName}"
+              }
+            ],
+            "exportFunctions": [
+              {
+                "name": "create${packageName.toPascalCase()}",
+                "receiveParamsOfTypes": [
+                  "Create${packageName.toPascalCase()}Options"
+                ],
+                "returnValueOfType": "${packageName.toPascalCase()}"
+              }
+            ]
+          }
+        },
+        {
+          "name": "package-index-file-must-export-required-consumer-symbols",
+          "for": { "files": ["index.ts"] },
+          "must": {
+            "exportValues": [
+              {
+                "name": "${packageName.toPascalCase()}",
+                "from": "./${packageName}"
+              },
+              {
+                "name": "create${packageName.toPascalCase()}",
+                "from": "./create-${packageName}"
+              }
+            ],
+            "exportTypes": [
+              {
+                "name": "Create${packageName.toPascalCase()}Options",
+                "from": "./${packageName}"
+              }
+            ]
+          },
+          "mustNot": {
+            "exportValuesFrom": [
+              "./spec",
+              "./spec/*",
+              "./errors",
+              "./errors/*"
+            ],
+            "exportTypesFrom": ["./spec", "./spec/*", "./errors", "./errors/*"]
+          }
+        },
+        {
+          "name": "package-errors-files-must-not-import-or-export-prohibited-outside-symbols",
+          "for": { "files": ["errors/*.ts"] },
+          "mustNot": {
+            "importValuesFrom": ["../*"],
+            "importTypesFrom": ["../*"],
+            "exportValuesFrom": ["../*"],
+            "exportTypesFrom": ["../*"]
+          }
+        },
+        {
+          "name": "package-errors-index-file-must-export-error-classes",
+          "for": { "files": ["errors/{errorName}-error.ts"] },
+          "must": {
+            "exportClasses": [
+              {
+                "name": "${errorName.toPascalCase()}Error",
+                "extend": "Error"
+              }
+            ],
+            "exportTypes": [
+              {
+                "name": "${errorName.toPascalCase()}ErrorOptions"
+              }
+            ]
           }
         }
       ]

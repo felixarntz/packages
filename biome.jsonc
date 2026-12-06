@@ -29,7 +29,7 @@
       }
     },
     {
-      "includes": ["packages/*/src/index.ts"],
+      "includes": ["packages/*/src/index.ts", "packages/*/src/**/index.ts"],
       "linter": {
         "rules": {
           "performance": {
