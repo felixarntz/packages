@@ -304,7 +304,7 @@ export interface FilesystemAdapterV1 {
   /**
    * List one directory level.
    *
-   * Reject with `FileNotFoundError` when `directoryPath` is missing. Reject
+   * Reject with `DirectoryNotFoundError` when `directoryPath` is missing. Reject
    * with `NotADirectoryError` when it is not a directory. Do not include
    * `directoryPath` itself. Follow symlinks and set `kind` from the target.
    */
@@ -347,7 +347,7 @@ export interface FilesystemAdapterV1 {
   /**
    * Delete a directory and its entries.
    *
-   * Reject with `FileNotFoundError` when `directoryPath` is missing. Reject
+   * Reject with `DirectoryNotFoundError` when `directoryPath` is missing. Reject
    * with `NotADirectoryError` when it is not a directory.
    */
   removeDirectory: (

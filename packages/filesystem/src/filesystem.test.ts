@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { createFilesystem } from "./create-filesystem";
 import {
   DirectoryNotEmptyError,
+  DirectoryNotFoundError,
   FileTooLargeError,
   NotADirectoryError,
 } from "./errors";
@@ -229,6 +230,9 @@ describe("Filesystem", () => {
   });
 
   it("exposes the directory errors", () => {
+    expect(
+      new DirectoryNotFoundError({ directoryPath: "/work/missing" })
+    ).toBeInstanceOf(DirectoryNotFoundError);
     expect(
       new NotADirectoryError({ directoryPath: "/work/a.txt" })
     ).toBeInstanceOf(NotADirectoryError);

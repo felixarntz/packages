@@ -137,7 +137,7 @@ export interface BlobstoreAdapterV1WriteManyFilesOptions {
  */
 export interface BlobstoreAdapterV1 {
   /**
-   * Delete one object. Reject with `FileNotFoundError` when `filePath` is missing.
+   * Delete one object. Resolve when `filePath` is already missing.
    */
   deleteFile: (options: BlobstoreAdapterV1DeleteFileOptions) => Promise<void>;
   /**
@@ -146,7 +146,7 @@ export interface BlobstoreAdapterV1 {
    * Implement only when the store supports deleting many filePaths natively. Omit it
    * otherwise. Do not compose `deleteFile` calls, including a loop,
    * `Promise.all`, or a concurrency pool.
-   * Reject if any filePath is missing or any delete fails.
+   * A missing filePath resolves. Reject if a delete fails for another reason.
    */
   deleteManyFiles?: (
     options: BlobstoreAdapterV1DeleteManyFilesOptions

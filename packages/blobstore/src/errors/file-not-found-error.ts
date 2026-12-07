@@ -13,8 +13,7 @@ export interface FileNotFoundErrorOptions {
 }
 
 /**
- * Thrown by adapter `readFile`, `stat`, and `deleteFile` when the filePath does not
- * exist. `fileExists` treats only this error as absence.
+ * Thrown when a path does not exist. `fileExists` treats only this error as absence.
  */
 export class FileNotFoundError extends Error {
   /**

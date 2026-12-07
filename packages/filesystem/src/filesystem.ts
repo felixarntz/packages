@@ -234,6 +234,9 @@ export class Filesystem extends Blobstore {
    * List one directory level. Symlinks are followed, and each entry's `kind`
    * is the target.
    *
+   * Reject with `DirectoryNotFoundError` when `directoryPath` is missing.
+   * Reject with `NotADirectoryError` when it is not a directory.
+   *
    * @param options - Options for this list.
    * @returns Entries in the directory, excluding the directory itself.
    */
@@ -254,6 +257,9 @@ export class Filesystem extends Blobstore {
 
   /**
    * Delete a directory and its entries.
+   *
+   * Reject with `DirectoryNotFoundError` when `directoryPath` is missing.
+   * Reject with `NotADirectoryError` when it is not a directory.
    *
    * @param options - Options for this delete.
    */

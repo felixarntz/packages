@@ -16,7 +16,7 @@ npm i @felixarntz/filesystem
 - **Streams:** `readFileStream` and `writeFileStream` use the adapter when it implements them. Otherwise they use `readFile` and `writeFile`.
 - **`cwd`:** Working directory from the adapter.
 - **Symlinks:** Followed. `stat` and `listDirectory` report the target as `"file"`, `"directory"`, or `"other"`. Reads and writes use the target.
-- **`@felixarntz/filesystem/errors`:** `FileNotFoundError`, `FileTooLargeError`, `NotADirectoryError`, and `DirectoryNotEmptyError`.
+- **`@felixarntz/filesystem/errors`:** `FileNotFoundError`, `FileTooLargeError`, `DirectoryNotFoundError`, `NotADirectoryError`, and `DirectoryNotEmptyError`.
 - **`@felixarntz/filesystem/spec`:** `FilesystemAdapterV1` and the `V1` input and stat types.
 
 ## Adapter streams and batches

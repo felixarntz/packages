@@ -9,6 +9,10 @@ export {
   type DirectoryNotEmptyErrorOptions,
 } from "./directory-not-empty-error";
 export {
+  DirectoryNotFoundError,
+  type DirectoryNotFoundErrorOptions,
+} from "./directory-not-found-error";
+export {
   NotADirectoryError,
   type NotADirectoryErrorOptions,
 } from "./not-a-directory-error";
