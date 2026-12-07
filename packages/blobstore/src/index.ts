@@ -3,6 +3,7 @@ export {
   type BlobstoreDeleteFileOptions,
   type BlobstoreDeleteManyFilesOptions,
   type BlobstoreFileExistsOptions,
+  type BlobstoreOptions,
   type BlobstoreReadFileOptions,
   type BlobstoreReadManyFilesOptions,
   type BlobstoreReadManyTextFilesOptions,
@@ -14,8 +15,7 @@ export {
   type BlobstoreWriteManyFilesOptions,
   type BlobstoreWriteManyTextFilesOptions,
   type BlobstoreWriteTextFileOptions,
-  type CreateBlobstoreOptions,
   DEFAULT_MAX_CONCURRENCY,
   DEFAULT_MAX_FILE_BYTES,
 } from "./blobstore";
-export { createBlobstore } from "./create-blobstore";
+export { blobstore } from "./create-blobstore";

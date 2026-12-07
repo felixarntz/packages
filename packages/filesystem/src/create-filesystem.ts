@@ -1,4 +1,4 @@
-import { type CreateFilesystemOptions, Filesystem } from "./filesystem";
+import { Filesystem, type FilesystemOptions } from "./filesystem";
 
 /**
  * Create a `Filesystem` around `options.adapter`.
@@ -6,6 +6,6 @@ import { type CreateFilesystemOptions, Filesystem } from "./filesystem";
  * @param options - Filesystem configuration.
  * @returns A filesystem that fills stream methods the adapter omits.
  */
-export function createFilesystem(options: CreateFilesystemOptions): Filesystem {
+export function filesystem(options: FilesystemOptions): Filesystem {
   return new Filesystem(options);
 }

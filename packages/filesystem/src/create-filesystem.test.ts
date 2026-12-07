@@ -1,7 +1,7 @@
 import { Blobstore } from "@felixarntz/blobstore";
 import { describe, expect, it } from "vitest";
 
-import { createFilesystem } from "./create-filesystem";
+import { filesystem } from "./create-filesystem";
 import { Filesystem } from "./filesystem";
 import type { FilesystemAdapterV1 } from "./spec";
 
@@ -18,12 +18,12 @@ const adapter: FilesystemAdapterV1 = {
   writeFile: () => Promise.resolve(),
 };
 
-describe("createFilesystem", () => {
+describe("filesystem", () => {
   it("returns a Filesystem", () => {
-    const filesystem = createFilesystem({ adapter });
+    const store = filesystem({ adapter });
 
-    expect(filesystem).toBeInstanceOf(Filesystem);
-    expect(filesystem).toBeInstanceOf(Blobstore);
-    expect(filesystem.cwd).toBe("/work");
+    expect(store).toBeInstanceOf(Filesystem);
+    expect(store).toBeInstanceOf(Blobstore);
+    expect(store.cwd).toBe("/work");
   });
 });

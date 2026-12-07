@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { createFilesystem } from "./create-filesystem";
+import { filesystem } from "./create-filesystem";
 import {
   DirectoryNotEmptyError,
   DirectoryNotFoundError,
@@ -32,7 +32,7 @@ function baseAdapter(
 describe("Filesystem", () => {
   it("forwards directory, rename, and copy calls", async () => {
     const calls: string[] = [];
-    const filesystem = createFilesystem({
+    const store = filesystem({
       adapter: baseAdapter({
         addDirectory: ({ directoryPath }) => {
           calls.push(`add:${directoryPath}`);
@@ -58,19 +58,19 @@ describe("Filesystem", () => {
       }),
     });
 
-    await filesystem.addDirectory({ directoryPath: "/work/dir/nested" });
-    await filesystem.removeDirectory({ directoryPath: "/work/dir" });
+    await store.addDirectory({ directoryPath: "/work/dir/nested" });
+    await store.removeDirectory({ directoryPath: "/work/dir" });
     await expect(
-      filesystem.listDirectory({ directoryPath: "/work/dir" })
+      store.listDirectory({ directoryPath: "/work/dir" })
     ).resolves.toEqual([
       { kind: "file", name: "a.txt", path: "/work/dir/a.txt" },
       { kind: "directory", name: "nested", path: "/work/dir/nested" },
     ]);
-    await filesystem.rename({
+    await store.rename({
       newFilePath: "/work/other/a.txt",
       oldFilePath: "/work/dir/a.txt",
     });
-    await filesystem.copyFile({
+    await store.copyFile({
       newFilePath: "/work/other/b.txt",
       oldFilePath: "/work/dir/a.txt",
     });
@@ -84,7 +84,7 @@ describe("Filesystem", () => {
   });
 
   it("returns stat kind for a file and a directory", async () => {
-    const filesystem = createFilesystem({
+    const store = filesystem({
       adapter: baseAdapter({
         stat: ({ path }) =>
           Promise.resolve({
@@ -95,17 +95,19 @@ describe("Filesystem", () => {
       }),
     });
 
-    await expect(
-      filesystem.stat({ path: "/work/a.txt" })
-    ).resolves.toMatchObject({ kind: "file", size: 4 });
-    await expect(
-      filesystem.stat({ path: "/work/dir/" })
-    ).resolves.toMatchObject({ kind: "directory", size: 0 });
+    await expect(store.stat({ path: "/work/a.txt" })).resolves.toMatchObject({
+      kind: "file",
+      size: 4,
+    });
+    await expect(store.stat({ path: "/work/dir/" })).resolves.toMatchObject({
+      kind: "directory",
+      size: 0,
+    });
   });
 
   it("reads a stream from readFile when the adapter has no stream", async () => {
     let reads = 0;
-    const filesystem = createFilesystem({
+    const store = filesystem({
       adapter: baseAdapter({
         readFile: () => {
           reads += 1;
@@ -114,7 +116,7 @@ describe("Filesystem", () => {
       }),
     });
 
-    const stream = await filesystem.readFileStream({ filePath: "a.txt" });
+    const stream = await store.readFileStream({ filePath: "a.txt" });
     const bytes = new Uint8Array(await new Response(stream).arrayBuffer());
 
     expect(reads).toBe(1);
@@ -123,7 +125,7 @@ describe("Filesystem", () => {
 
   it("uses the adapter read stream when present", async () => {
     let reads = 0;
-    const filesystem = createFilesystem({
+    const store = filesystem({
       adapter: baseAdapter({
         readFile: () => {
           reads += 1;
@@ -141,7 +143,7 @@ describe("Filesystem", () => {
       }),
     });
 
-    const stream = await filesystem.readFileStream({ filePath: "a.txt" });
+    const stream = await store.readFileStream({ filePath: "a.txt" });
 
     expect(reads).toBe(0);
     expect(new Uint8Array(await new Response(stream).arrayBuffer())).toEqual(
@@ -151,7 +153,7 @@ describe("Filesystem", () => {
 
   it("writes a stream through writeFile when the adapter has no stream", async () => {
     const written: Uint8Array[] = [];
-    const filesystem = createFilesystem({
+    const store = filesystem({
       adapter: baseAdapter({
         writeFile: ({ data }) => {
           written.push(data);
@@ -160,7 +162,7 @@ describe("Filesystem", () => {
       }),
     });
 
-    await filesystem.writeFileStream({
+    await store.writeFileStream({
       data: new ReadableStream({
         start(controller) {
           controller.enqueue(textEncoder.encode("ab"));
@@ -177,7 +179,7 @@ describe("Filesystem", () => {
   it("uses the adapter write stream when present", async () => {
     let writes = 0;
     let streamed = 0;
-    const filesystem = createFilesystem({
+    const store = filesystem({
       adapter: baseAdapter({
         writeFile: () => {
           writes += 1;
@@ -190,7 +192,7 @@ describe("Filesystem", () => {
       }),
     });
 
-    await filesystem.writeFileStream({
+    await store.writeFileStream({
       data: new ReadableStream({
         start(controller) {
           controller.close();
@@ -205,7 +207,7 @@ describe("Filesystem", () => {
 
   it("rejects a polyfilled write that exceeds maxFileBytes", async () => {
     let writes = 0;
-    const filesystem = createFilesystem({
+    const store = filesystem({
       adapter: baseAdapter({
         writeFile: () => {
           writes += 1;
@@ -216,7 +218,7 @@ describe("Filesystem", () => {
     });
 
     await expect(
-      filesystem.writeFileStream({
+      store.writeFileStream({
         data: new ReadableStream({
           start(controller) {
             controller.enqueue(textEncoder.encode("abcd"));

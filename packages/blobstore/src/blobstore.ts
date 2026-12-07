@@ -24,9 +24,9 @@ export const DEFAULT_MAX_CONCURRENCY = 8;
 export const DEFAULT_MAX_FILE_BYTES = 256 * 1024 * 1024;
 
 /**
- * Options for `createBlobstore` and the `Blobstore` constructor.
+ * Options for `blobstore` and the `Blobstore` constructor.
  */
-export interface CreateBlobstoreOptions {
+export interface BlobstoreOptions {
   /**
    * Adapter this store delegates single-path I/O to.
    */
@@ -119,7 +119,7 @@ export interface BlobstoreReadFileOptions {
   /**
    * Maximum number of bytes to buffer for this object. A positive integer
    * is the cap. `0` means no limit. Omit it to use the store default from
-   * `CreateBlobstoreOptions`.
+   * `BlobstoreOptions`.
    */
   maxFileBytes?: number;
 }
@@ -185,7 +185,7 @@ export interface BlobstoreReadTextFileOptions {
   /**
    * Maximum number of bytes to buffer for this object, counted before UTF-8
    * decoding. A positive integer is the cap. `0` means no limit. Omit it to
-   * use the store default from `CreateBlobstoreOptions`.
+   * use the store default from `BlobstoreOptions`.
    */
   maxFileBytes?: number;
 }
@@ -206,7 +206,7 @@ export interface BlobstoreReadManyFilesOptions {
   /**
    * Maximum number of bytes to buffer for each object, not for the sum of the
    * batch. A positive integer is the cap. `0` means no limit. Omit it to use
-   * the store default from `CreateBlobstoreOptions`.
+   * the store default from `BlobstoreOptions`.
    */
   maxFileBytes?: number;
   /**
@@ -234,7 +234,7 @@ export interface BlobstoreReadManyTextFilesOptions {
    * Maximum number of bytes to buffer for each object, counted before UTF-8
    * decoding. This is not a limit on the sum of the batch. A positive integer
    * is the cap. `0` means no limit. Omit it to use the store default from
-   * `CreateBlobstoreOptions`.
+   * `BlobstoreOptions`.
    */
   maxFileBytes?: number;
   /**
@@ -348,7 +348,7 @@ export class Blobstore {
   /**
    * @param options - Store configuration.
    */
-  constructor(options: CreateBlobstoreOptions) {
+  constructor(options: BlobstoreOptions) {
     const maxConcurrency = options.maxConcurrency ?? DEFAULT_MAX_CONCURRENCY;
     if (!Number.isInteger(maxConcurrency) || maxConcurrency < 1) {
       throw new Error(

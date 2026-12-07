@@ -145,7 +145,7 @@
             ],
             "exportTypes": [
               {
-                "name": "Create${packageName.toPascalCase()}Options"
+                "name": "${packageName.toPascalCase()}Options"
               }
             ]
           }
@@ -162,15 +162,15 @@
             ],
             "importTypes": [
               {
-                "name": "Create${packageName.toPascalCase()}Options",
+                "name": "${packageName.toPascalCase()}Options",
                 "from": "./${packageName}"
               }
             ],
             "exportFunctions": [
               {
-                "name": "create${packageName.toPascalCase()}",
+                "name": "${packageName.toCamelCase()}",
                 "receiveParamsOfTypes": [
-                  "Create${packageName.toPascalCase()}Options"
+                  "${packageName.toPascalCase()}Options"
                 ],
                 "returnValueOfType": "${packageName.toPascalCase()}"
               }
@@ -187,13 +187,13 @@
                 "from": "./${packageName}"
               },
               {
-                "name": "create${packageName.toPascalCase()}",
+                "name": "${packageName.toCamelCase()}",
                 "from": "./create-${packageName}"
               }
             ],
             "exportTypes": [
               {
-                "name": "Create${packageName.toPascalCase()}Options",
+                "name": "${packageName.toPascalCase()}Options",
                 "from": "./${packageName}"
               }
             ]
@@ -288,7 +288,7 @@
             ],
             "exportTypes": [
               {
-                "name": "Create${adapterName.toPascalCase()}${specName.toPascalCase()}AdapterOptions"
+                "name": "${adapterName.toPascalCase()}${specName.toPascalCase()}AdapterOptions"
               }
             ]
           }
@@ -305,7 +305,7 @@
             ],
             "importTypes": [
               {
-                "name": "Create${adapterName.toPascalCase()}${specName.toPascalCase()}AdapterOptions",
+                "name": "${adapterName.toPascalCase()}${specName.toPascalCase()}AdapterOptions",
                 "from": "./${adapterName}-${specName}-adapter"
               }
             ],
@@ -313,7 +313,7 @@
               {
                 "name": "create${adapterName.toPascalCase()}${specName.toPascalCase()}",
                 "receiveParamsOfTypes": [
-                  "Create${adapterName.toPascalCase()}${specName.toPascalCase()}AdapterOptions"
+                  "${adapterName.toPascalCase()}${specName.toPascalCase()}AdapterOptions"
                 ],
                 "returnValueOfType": "${adapterName.toPascalCase()}${specName.toPascalCase()}Adapter"
               }
@@ -334,7 +334,7 @@
               "${adapterName.toPascalCase()}${specName.toPascalCase()}Adapter"
             ],
             "exportTypes": [
-              "Create${adapterName.toPascalCase()}${specName.toPascalCase()}AdapterOptions"
+              "${adapterName.toPascalCase()}${specName.toPascalCase()}AdapterOptions"
             ]
           }
         },
@@ -354,7 +354,7 @@
             ],
             "exportTypes": [
               {
-                "name": "Create${adapterName.toPascalCase()}${specName.toPascalCase()}AdapterOptions",
+                "name": "${adapterName.toPascalCase()}${specName.toPascalCase()}AdapterOptions",
                 "from": "./${adapterName}-${specName}-adapter"
               }
             ]

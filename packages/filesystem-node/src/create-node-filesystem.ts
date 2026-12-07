@@ -1,16 +1,16 @@
 import {
-  type CreateNodeFilesystemAdapterOptions,
   NodeFilesystemAdapter,
+  type NodeFilesystemAdapterOptions,
 } from "./node-filesystem-adapter";
 
 /**
  * Create a Node.js filesystem adapter.
  *
  * @param options - Adapter configuration. Omit it to use `process.cwd()`.
- * @returns An adapter for `createFilesystem`.
+ * @returns An adapter for `filesystem`.
  */
 export function createNodeFilesystem(
-  options: CreateNodeFilesystemAdapterOptions = {}
+  options: NodeFilesystemAdapterOptions = {}
 ): NodeFilesystemAdapter {
   return new NodeFilesystemAdapter(options);
 }

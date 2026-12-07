@@ -16,7 +16,7 @@ import { BlobNotFoundError, del, get, head, put } from "@vercel/blob";
 /**
  * Options for `createVercelBlobstore`.
  */
-export interface CreateVercelBlobstoreAdapterOptions {
+export interface VercelBlobstoreAdapterOptions {
   /**
    * Whether objects are readable without authentication.
    * Omit it to use `"private"`.
@@ -39,7 +39,7 @@ export class VercelBlobstoreAdapter implements BlobstoreAdapterV1 {
   /**
    * @param options - Adapter configuration.
    */
-  constructor(options: CreateVercelBlobstoreAdapterOptions = {}) {
+  constructor(options: VercelBlobstoreAdapterOptions = {}) {
     this.#access = options.access ?? "private";
   }
 

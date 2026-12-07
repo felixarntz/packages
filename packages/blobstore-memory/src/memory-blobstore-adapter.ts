@@ -28,7 +28,7 @@ export interface MemoryBlobstoreEntry {
 /**
  * Options for `createMemoryBlobstore`.
  */
-export interface CreateMemoryBlobstoreAdapterOptions {
+export interface MemoryBlobstoreAdapterOptions {
   /**
    * Map this adapter reads and writes. Omit it to allocate a new map.
    */
@@ -50,7 +50,7 @@ export class MemoryBlobstoreAdapter implements BlobstoreAdapterV1 {
   /**
    * @param options - Adapter configuration.
    */
-  constructor(options?: CreateMemoryBlobstoreAdapterOptions) {
+  constructor(options?: MemoryBlobstoreAdapterOptions) {
     this.storage = options?.storage ?? new Map();
   }
 

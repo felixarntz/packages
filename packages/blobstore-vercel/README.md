@@ -13,10 +13,10 @@ Set `BLOB_READ_WRITE_TOKEN`, or use Vercel OIDC with `BLOB_STORE_ID`. This packa
 ## Usage
 
 ```ts
-import { createBlobstore } from "@felixarntz/blobstore";
+import { blobstore } from "@felixarntz/blobstore";
 import { vercelBlobstore } from "@felixarntz/blobstore-vercel";
 
-const store = createBlobstore({ adapter: vercelBlobstore });
+const store = blobstore({ adapter: vercelBlobstore });
 ```
 
 `access` defaults to `"private"`. A missing object resolves for `deleteFile` and `deleteManyFiles`. `readFile` and `stat` reject with `FileNotFoundError`. `readManyFiles` and `writeManyFiles` are omitted because Vercel Blob has no native multi-read or multi-write. `deleteManyFiles` uses one delete request.

@@ -1,16 +1,16 @@
 import {
-  type CreateVercelBlobstoreAdapterOptions,
   VercelBlobstoreAdapter,
+  type VercelBlobstoreAdapterOptions,
 } from "./vercel-blobstore-adapter";
 
 /**
  * Create a Vercel Blob adapter.
  *
  * @param options - Adapter configuration. Omit it to use private access.
- * @returns An adapter for `createBlobstore`.
+ * @returns An adapter for `blobstore`.
  */
 export function createVercelBlobstore(
-  options: CreateVercelBlobstoreAdapterOptions = {}
+  options: VercelBlobstoreAdapterOptions = {}
 ): VercelBlobstoreAdapter {
   return new VercelBlobstoreAdapter(options);
 }

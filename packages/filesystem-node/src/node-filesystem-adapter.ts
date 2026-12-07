@@ -42,7 +42,7 @@ const READ_CHUNK_BYTES = 64 * 1024;
 /**
  * Options for `createNodeFilesystem`.
  */
-export interface CreateNodeFilesystemAdapterOptions {
+export interface NodeFilesystemAdapterOptions {
   /**
    * Working directory for relative paths. Absolute paths ignore this value.
    */
@@ -65,7 +65,7 @@ export class NodeFilesystemAdapter implements FilesystemAdapterV1 {
   /**
    * @param options - Adapter configuration.
    */
-  constructor(options: CreateNodeFilesystemAdapterOptions = {}) {
+  constructor(options: NodeFilesystemAdapterOptions = {}) {
     this.#cwd = options.cwd ?? process.cwd();
   }
 

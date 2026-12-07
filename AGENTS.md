@@ -41,7 +41,7 @@ Every abstraction layer in this monorepo follows this pattern, separating the co
 #### Concrete API & Naming Requirements
 
 - Both the consumer-facing API and the adapter-facing API live in a single package `@felixarntz/<domain>`. Adapter implementations do not live in that same package, but individual packages like `@felixarntz/<domain>-<adapter-name>`.
-- The consumer-facing API entrypoint is a function such as `create<Domain>()` or `<action>()`. It is exported from the package's main entrypoint.
+- The consumer-facing API entrypoint is a function `<domain>()` (for example `blobstore()`). It is exported from the package's main entrypoint. The class that this function returns is also exported.
 - The adapter-facing API fully consists of versioned type definitions that include the term "Adapter", e.g. `<Domain>AdapterV1`. They are exported from a separate package entrypoint called `spec` (i.e `@felixarntz/<domain>/spec`).
 - The consumer API's entrypoint function always receives an object as sole parameter, with at least an `adapter` property typed using the spec types from the adapter API that can be passed.
 - The adapter API mandates only implementing the lowest common denominator of properties and methods that the consumer API requires. The consumer API can offer convenience methods that call the lower-level methods.

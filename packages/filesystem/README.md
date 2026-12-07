@@ -1,6 +1,6 @@
 # @felixarntz/filesystem
 
-A filesystem consumer API and a versioned adapter spec. `Filesystem` extends `@felixarntz/blobstore`'s `Blobstore`.
+A filesystem consumer API and a versioned adapter spec. `filesystem()` returns a store that extends the blobstore class.
 
 ## Setup
 
@@ -10,7 +10,8 @@ npm i @felixarntz/filesystem
 
 ## Features
 
-- **`createFilesystem()`:** Builds a `Filesystem` around a `FilesystemAdapterV1`.
+- **`filesystem()`:** Builds a `Filesystem` around a `FilesystemAdapterV1`.
+- **`Filesystem`:** Exported class. It extends `Blobstore`.
 - **Directories:** `listDirectory` lists one level. `addDirectory` creates parents. `removeDirectory` deletes the directory and its entries.
 - **`rename` and `copyFile`:** Both take `oldFilePath` and `newFilePath`. `rename` can move a file or directory to another directory. `copyFile` copies one file.
 - **Streams:** `readFileStream` and `writeFileStream` use the adapter when it implements them. Otherwise they use `readFile` and `writeFile`.

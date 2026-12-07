@@ -134,7 +134,7 @@ export interface FilesystemReadFileStreamOptions {
   /**
    * Maximum number of bytes to yield for this file. A positive integer is the
    * cap. `0` means no limit. Omit it to use the store default from
-   * `CreateFilesystemOptions`.
+   * `FilesystemOptions`.
    */
   maxFileBytes?: number;
 }
@@ -158,9 +158,9 @@ export interface FilesystemWriteFileStreamOptions {
 }
 
 /**
- * Options for `createFilesystem`.
+ * Options for `filesystem`.
  */
-export interface CreateFilesystemOptions {
+export interface FilesystemOptions {
   /**
    * Filesystem adapter. Batch and stream methods are optional.
    */
@@ -202,7 +202,7 @@ export class Filesystem extends Blobstore {
   /**
    * @param options - Filesystem configuration.
    */
-  constructor(options: CreateFilesystemOptions) {
+  constructor(options: FilesystemOptions) {
     const maxFileBytes = options.maxFileBytes ?? DEFAULT_MAX_FILE_BYTES;
     super({
       adapter: options.adapter,

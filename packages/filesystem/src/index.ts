@@ -2,15 +2,15 @@ export {
   DEFAULT_MAX_CONCURRENCY,
   DEFAULT_MAX_FILE_BYTES,
 } from "@felixarntz/blobstore";
-export { createFilesystem } from "./create-filesystem";
+export { filesystem } from "./create-filesystem";
 export {
-  type CreateFilesystemOptions,
   Filesystem,
   type FilesystemAddDirectoryOptions,
   type FilesystemCopyFileOptions,
   type FilesystemDirectoryEntry,
   type FilesystemEntryKind,
   type FilesystemListDirectoryOptions,
+  type FilesystemOptions,
   type FilesystemReadFileStreamOptions,
   type FilesystemRemoveDirectoryOptions,
   type FilesystemRenameOptions,

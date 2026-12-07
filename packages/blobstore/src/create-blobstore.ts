@@ -1,4 +1,4 @@
-import { Blobstore, type CreateBlobstoreOptions } from "./blobstore";
+import { Blobstore, type BlobstoreOptions } from "./blobstore";
 
 /**
  * Create a `Blobstore` around `options.adapter`.
@@ -6,6 +6,6 @@ import { Blobstore, type CreateBlobstoreOptions } from "./blobstore";
  * @param options - Store configuration.
  * @returns A store that fills batch methods the adapter omits.
  */
-export function createBlobstore(options: CreateBlobstoreOptions): Blobstore {
+export function blobstore(options: BlobstoreOptions): Blobstore {
   return new Blobstore(options);
 }
