@@ -12,16 +12,9 @@ npm i @felixarntz/filesystem-node
 
 ```ts
 import { createFilesystem } from "@felixarntz/filesystem";
-import {
-  createNodeFilesystem,
-  nodeFilesystem,
-} from "@felixarntz/filesystem-node";
+import { nodeFilesystem } from "@felixarntz/filesystem-node";
 
 const filesystem = createFilesystem({ adapter: nodeFilesystem });
-
-const rooted = createFilesystem({
-  adapter: createNodeFilesystem({ cwd: "/work" }),
-});
 ```
 
 `cwd` defaults to `process.cwd()`. Relative paths resolve against `cwd`. Absolute paths are used as given.
