@@ -145,7 +145,7 @@ export class NodeFilesystemAdapter implements FilesystemAdapterV1 {
           filePath: options.filePath,
         });
       }
-      if (nodeCode(error) === "EPERM") {
+      if (nodeCode(error) === "EISDIR" || nodeCode(error) === "EPERM") {
         await throwIfDirectory({
           cause: error,
           directoryPath: options.filePath,
