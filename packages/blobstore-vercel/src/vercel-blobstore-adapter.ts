@@ -136,7 +136,6 @@ export class VercelBlobstoreAdapter implements BlobstoreAdapterV1 {
       };
     } catch (error) {
       if (error instanceof BlobNotFoundError) {
-        // biome-ignore lint/style/useErrorCause: FileNotFoundError forwards cause to Error
         throw new FileNotFoundError({ cause: error, filePath: options.path });
       }
       throw error;

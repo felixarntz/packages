@@ -5,6 +5,12 @@
   "linter": {
     "rules": {
       "style": {
+        // useErrorCause only looks for `cause` on the second argument of
+        // `new Error`, or on the last argument of a custom constructor that
+        // already has at least two arguments. Our error classes take one
+        // options object and forward `options.cause` to `super`, so the rule
+        // reports those throws even when `cause` is set.
+        "useErrorCause": "off",
         "useNamingConvention": {
           "level": "error",
           "options": {
