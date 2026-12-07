@@ -3,8 +3,6 @@ import {
   NodeFilesystemAdapter,
 } from "./node-filesystem-adapter";
 
-export type { CreateNodeFilesystemAdapterOptions } from "./node-filesystem-adapter";
-
 /**
  * Create a Node.js filesystem adapter.
  *

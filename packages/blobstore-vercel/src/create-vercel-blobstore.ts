@@ -3,8 +3,6 @@ import {
   VercelBlobstoreAdapter,
 } from "./vercel-blobstore-adapter";
 
-export type { CreateVercelBlobstoreAdapterOptions } from "./vercel-blobstore-adapter";
-
 /**
  * Create a Vercel Blob adapter.
  *

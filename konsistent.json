@@ -328,6 +328,14 @@
                 "name": "create${adapterName.toPascalCase()}${specName.toPascalCase()}"
               }
             ]
+          },
+          "mustNot": {
+            "exportValues": [
+              "${adapterName.toPascalCase()}${specName.toPascalCase()}Adapter"
+            ],
+            "exportTypes": [
+              "Create${adapterName.toPascalCase()}${specName.toPascalCase()}AdapterOptions"
+            ]
           }
         },
         {
@@ -347,7 +355,7 @@
             "exportTypes": [
               {
                 "name": "Create${adapterName.toPascalCase()}${specName.toPascalCase()}AdapterOptions",
-                "from": "./create-${adapterName}-${specName}"
+                "from": "./${adapterName}-${specName}-adapter"
               }
             ]
           },

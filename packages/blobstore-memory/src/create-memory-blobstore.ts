@@ -3,8 +3,6 @@ import {
   MemoryBlobstoreAdapter,
 } from "./memory-blobstore-adapter";
 
-export type { CreateMemoryBlobstoreAdapterOptions } from "./memory-blobstore-adapter";
-
 /**
  * Create an in-memory blobstore adapter.
  *
