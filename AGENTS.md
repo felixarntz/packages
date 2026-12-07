@@ -38,7 +38,7 @@ These guidelines apply to every individual package in `packages/`.
 
 Every abstraction layer in this monorepo follows this pattern, separating the consumer-facing API from the adapter implementation API, so that DX can be made optimal for both and their compatibility is decoupled from each other.
 
-Concrete API and naming requirements:
+#### Concrete API & Naming Requirements
 
 - Both the consumer-facing API and the adapter-facing API live in a single package `@felixarntz/<domain>`. Adapter implementations do not live in that same package, but individual packages like `@felixarntz/<domain>-<adapter-name>`.
 - The consumer-facing API entrypoint is a function such as `create<Domain>()` or `<action>()`. It is exported from the package's main entrypoint.
@@ -48,7 +48,7 @@ Concrete API and naming requirements:
 - Every concrete implementation of the spec lives in its own package or its own entrypoint. It must export either a `create<Name><Domain>()` function which returns an implementation of the main adapter spec type (or a `Promise` with it), or a constant `<name><Domain>` which holds the implementation. If applicable, both can be exported; in that case the constant must hold the same type that the function would return when called without any arguments.
 - If an abstraction layer requires custom error classes, they can be shared between the consumer-facing API and the adapter-facing API. All error classes must exclusively reside and imported from a separate package entrypoint called `errors`.
 
-Required directory structure:
+#### Required Directory Structure
 
 - `spec/`
   - `v<version>/`
@@ -63,3 +63,10 @@ Required directory structure:
 - `index.ts`
 
 The directories and other naming and export conventions are enforced via `konsistent`.
+
+#### Adapter Implementation Requirements
+
+- Every adapter implementation must live in its own package `@felixarntz/<domain>-<adapter>`.
+- The adapter implementation package must provide a synchronous function `create<Adapter><Domain>()`, and a `const <adapter><Domain>` which simply is the result of that function with its default arguments.
+- The adapter implementation package must not export the adapter class itself.
+- The adapter implementation package must use the (versioned) spec types from the relevant domain package (from the `spec` entrypoint), never the (unversioned) consumer-facing types from that domain package (except for errors from the `errors` entrypoint).

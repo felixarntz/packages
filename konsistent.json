@@ -81,7 +81,7 @@
       "name": "consumer-adapter-abstraction-package-must-follow-required-structure",
       "description": "Every package providing a consumer / adapter abstraction must follow the required structure.",
       "paths": [
-        "packages/{packageName:matches(^(blobstore)|(filesystem)$)}/src"
+        "packages/{packageName:matches(^((blobstore)|(filesystem))$)}/src"
       ],
       "must": [
         {
@@ -151,7 +151,7 @@
           }
         },
         {
-          "name": "package-consumer-creator-file-must-export-consumer-class",
+          "name": "package-consumer-creator-file-must-export-creator-function",
           "for": { "files": ["create-${packageName}.ts"] },
           "must": {
             "importValues": [
@@ -231,6 +231,131 @@
             "exportTypes": [
               {
                 "name": "${errorName.toPascalCase()}ErrorOptions"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "spec-adapter-package-must-follow-required-structure",
+      "description": "Every package implementing a specific spec adapter must follow the required structure.",
+      "paths": [
+        "packages/{specName:matches(^((blobstore)|(filesystem))$)}-{adapterName}/src"
+      ],
+      "must": [
+        {
+          "name": "package-must-have-adapter-files",
+          "must": {
+            "haveFiles": [
+              "index.ts",
+              "${adapterName}-${specName}-adapter.ts",
+              "create-${adapterName}-${specName}.ts"
+            ]
+          }
+        },
+        {
+          "name": "package-adapter-files-must-not-import-or-export-prohibited-outside-symbols",
+          "for": { "files": ["**/*.ts"] },
+          "mustNot": {
+            "importValuesFrom": ["@felixarntz/${specName}"],
+            "importTypesFrom": ["@felixarntz/${specName}"],
+            "exportValuesFrom": [
+              "@felixarntz/${specName}",
+              "@felixarntz/${specName}/*"
+            ],
+            "exportTypesFrom": [
+              "@felixarntz/${specName}",
+              "@felixarntz/${specName}/*"
+            ]
+          }
+        },
+        {
+          "name": "package-adapter-class-file-must-export-adapter-class",
+          "for": { "files": ["${adapterName}-${specName}-adapter.ts"] },
+          "must": {
+            "importTypes": [
+              {
+                "name": "${specName.toPascalCase()}AdapterV1",
+                "from": "@felixarntz/${specName}/spec"
+              }
+            ],
+            "exportClasses": [
+              {
+                "name": "${adapterName.toPascalCase()}${specName.toPascalCase()}Adapter",
+                "implement": ["${specName.toPascalCase()}AdapterV1"]
+              }
+            ],
+            "exportTypes": [
+              {
+                "name": "Create${adapterName.toPascalCase()}${specName.toPascalCase()}AdapterOptions"
+              }
+            ]
+          }
+        },
+        {
+          "name": "package-adapter-creator-file-must-export-creator-function",
+          "for": { "files": ["create-${adapterName}-${specName}.ts"] },
+          "must": {
+            "importValues": [
+              {
+                "name": "${adapterName.toPascalCase()}${specName.toPascalCase()}Adapter",
+                "from": "./${adapterName}-${specName}-adapter"
+              }
+            ],
+            "importTypes": [
+              {
+                "name": "Create${adapterName.toPascalCase()}${specName.toPascalCase()}AdapterOptions",
+                "from": "./${adapterName}-${specName}-adapter"
+              }
+            ],
+            "exportFunctions": [
+              {
+                "name": "create${adapterName.toPascalCase()}${specName.toPascalCase()}",
+                "receiveParamsOfTypes": [
+                  "Create${adapterName.toPascalCase()}${specName.toPascalCase()}AdapterOptions"
+                ],
+                "returnValueOfType": "${adapterName.toPascalCase()}${specName.toPascalCase()}Adapter"
+              }
+            ],
+            "exportConstants": [
+              {
+                "name": "${adapterName.toCamelCase()}${specName.toPascalCase()}"
+              }
+            ],
+            "callFunction": [
+              {
+                "name": "create${adapterName.toPascalCase()}${specName.toPascalCase()}"
+              }
+            ]
+          }
+        },
+        {
+          "name": "package-index-file-must-export-required-adapter-symbols",
+          "for": { "files": ["index.ts"] },
+          "must": {
+            "exportValues": [
+              {
+                "name": "${adapterName.toCamelCase()}${specName.toPascalCase()}",
+                "from": "./create-${adapterName}-${specName}"
+              },
+              {
+                "name": "create${adapterName.toPascalCase()}${specName.toPascalCase()}",
+                "from": "./create-${adapterName}-${specName}"
+              }
+            ],
+            "exportTypes": [
+              {
+                "name": "Create${adapterName.toPascalCase()}${specName.toPascalCase()}AdapterOptions",
+                "from": "./create-${adapterName}-${specName}"
+              }
+            ]
+          },
+          "mustNot": {
+            "exportValues": [
+              {
+                "name": "${adapterName.toPascalCase()}${specName.toPascalCase()}Adapter",
+                "from": "./${adapterName}-${specName}-adapter"
               }
             ]
           }
