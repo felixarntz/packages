@@ -1,6 +1,6 @@
 {
   "name": "@felixarntz/blobstore-vercel",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "A Vercel Blob adapter for @felixarntz/blobstore.",
   "homepage": "https://github.com/felixarntz/packages/blob/main/packages/blobstore-vercel/README.md",
   "bugs": {

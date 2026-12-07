@@ -1,6 +1,6 @@
 {
   "name": "@felixarntz/blobstore-memory",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "An in-memory adapter for @felixarntz/blobstore.",
   "homepage": "https://github.com/felixarntz/packages/blob/main/packages/blobstore-memory/README.md",
   "bugs": {
