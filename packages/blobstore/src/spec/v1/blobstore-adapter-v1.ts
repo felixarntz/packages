@@ -48,9 +48,9 @@ export interface BlobstoreAdapterV1StatOptions {
    */
   abortSignal?: AbortSignal;
   /**
-   * File path to stat.
+   * Path to stat. This may be a file or, for a filesystem, a directory.
    */
-  filePath: string;
+  path: string;
 }
 
 /**
@@ -172,7 +172,7 @@ export interface BlobstoreAdapterV1 {
     options: BlobstoreAdapterV1ReadManyFilesOptions
   ) => Promise<Uint8Array[]>;
   /**
-   * Metadata for one object. Reject with `FileNotFoundError` when `filePath` is missing.
+   * Metadata for one object. Reject with `FileNotFoundError` when `path` is missing.
    */
   stat: (options: BlobstoreAdapterV1StatOptions) => Promise<BlobstoreStatV1>;
   /**

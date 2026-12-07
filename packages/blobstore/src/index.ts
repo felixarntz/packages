@@ -8,6 +8,7 @@ export {
   type BlobstoreReadManyTextFilesOptions,
   type BlobstoreReadTextFileOptions,
   type BlobstoreStat,
+  type BlobstoreStatKind,
   type BlobstoreStatOptions,
   type BlobstoreWriteFileOptions,
   type BlobstoreWriteManyFilesOptions,

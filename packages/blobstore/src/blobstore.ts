@@ -46,6 +46,14 @@ export interface CreateBlobstoreOptions {
 }
 
 /**
+ * Kind of object reported by `stat`.
+ *
+ * A blob store always reports `"file"`, however "stat" is not a file-only concept,
+ * and actual filesystems can report `"file"`, `"directory"`, or `"other"`.
+ */
+export type BlobstoreStatKind = "file" | "directory" | "other";
+
+/**
  * Byte length and the metadata a blob object can provide.
  *
  * Filesystem identity (`dev`, `ino`, `mode`, `uid`, `gid`, directory checks)
@@ -68,6 +76,10 @@ export interface BlobstoreStat {
    * Entity tag when the store records one.
    */
   etag?: string;
+  /**
+   * Kind of object. Blob stores report `"file"`.
+   */
+  kind: BlobstoreStatKind;
   /**
    * Last modification time of the object.
    */
@@ -121,9 +133,9 @@ export interface BlobstoreStatOptions {
    */
   abortSignal?: AbortSignal;
   /**
-   * File path to stat.
+   * Path to stat. This may be a file or, for a filesystem, a directory.
    */
-  filePath: string;
+  path: string;
 }
 
 /**
@@ -417,8 +429,9 @@ export class Blobstore {
    * @param options - Options for this stat.
    * @returns Size, modification time, and any recorded content metadata.
    */
-  stat(options: BlobstoreStatOptions): Promise<BlobstoreStat> {
-    return this.#adapter.stat(options);
+  async stat(options: BlobstoreStatOptions): Promise<BlobstoreStat> {
+    const stat = await this.#adapter.stat(options);
+    return { ...stat, kind: "file" };
   }
 
   /**
@@ -432,7 +445,10 @@ export class Blobstore {
    */
   async fileExists(options: BlobstoreFileExistsOptions): Promise<boolean> {
     try {
-      await this.stat(options);
+      await this.stat({
+        abortSignal: options.abortSignal,
+        path: options.filePath,
+      });
       return true;
     } catch (error) {
       if (error instanceof FileNotFoundError) {

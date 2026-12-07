@@ -1,11 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
-import {
-  Blobstore,
-  type BlobstoreStat,
-  DEFAULT_MAX_FILE_BYTES,
-} from "./blobstore";
+import { Blobstore, DEFAULT_MAX_FILE_BYTES } from "./blobstore";
 import { FileNotFoundError, FileTooLargeError } from "./errors";
-import type { BlobstoreAdapterV1 } from "./spec";
+import type { BlobstoreAdapterV1, BlobstoreStatV1 } from "./spec";
 
 const textEncoder = new TextEncoder();
 
@@ -17,7 +13,7 @@ function deferred(): { promise: Promise<void>; resolve: () => void } {
   return { promise, resolve };
 }
 
-function statFor(size: number): BlobstoreStat {
+function statFor(size: number): BlobstoreStatV1 {
   return { mtime: new Date(0), size };
 }
 
@@ -37,10 +33,10 @@ describe("Blobstore", () => {
           }
           return Promise.resolve(data);
         },
-        stat: ({ filePath }) => {
-          const data = stored.get(filePath);
+        stat: ({ path }) => {
+          const data = stored.get(path);
           if (!data) {
-            return Promise.reject(new FileNotFoundError({ filePath }));
+            return Promise.reject(new FileNotFoundError({ filePath: path }));
           }
           return Promise.resolve(statFor(data.byteLength));
         },
@@ -55,7 +51,8 @@ describe("Blobstore", () => {
     await expect(store.readFile({ filePath: "a" })).resolves.toEqual(
       textEncoder.encode("hi")
     );
-    await expect(store.stat({ filePath: "a" })).resolves.toMatchObject({
+    await expect(store.stat({ path: "a" })).resolves.toMatchObject({
+      kind: "file",
       size: 2,
     });
     await store.deleteFile({ filePath: "a" });
@@ -96,11 +93,11 @@ describe("Blobstore", () => {
       adapter: {
         deleteFile: () => Promise.resolve(),
         readFile: () => Promise.resolve(new Uint8Array()),
-        stat: ({ filePath }) => {
-          if (filePath === "missing") {
-            return Promise.reject(new FileNotFoundError({ filePath }));
+        stat: ({ path }) => {
+          if (path === "missing") {
+            return Promise.reject(new FileNotFoundError({ filePath: path }));
           }
-          if (filePath === "denied") {
+          if (path === "denied") {
             return Promise.reject(failure);
           }
           return Promise.resolve(statFor(1));
