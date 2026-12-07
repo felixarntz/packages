@@ -1,0 +1,49 @@
+{
+  "name": "@felixarntz/blobstore-vercel",
+  "version": "0.0.0",
+  "description": "A Vercel Blob adapter for @felixarntz/blobstore.",
+  "homepage": "https://github.com/felixarntz/packages/blob/main/packages/blobstore-vercel/README.md",
+  "bugs": {
+    "url": "https://github.com/felixarntz/packages/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/felixarntz/packages.git",
+    "directory": "packages/blobstore-vercel"
+  },
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "files": [
+    "dist/**/*"
+  ],
+  "scripts": {
+    "build": "tsdown",
+    "test": "vitest run",
+    "test:ci": "vitest run --coverage",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@felixarntz/blobstore": "workspace:*",
+    "@vercel/blob": "^2.9.0"
+  },
+  "devDependencies": {
+    "tsdown": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  },
+  "engines": {
+    "node": "^22.18.0 || ^24.11.0 || >=26.0.0"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  }
+}
