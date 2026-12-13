@@ -1,0 +1,55 @@
+{
+  "name": "@felixarntz/sso",
+  "version": "0.0.0",
+  "description": "OAuth single sign-on with sealed session cookies, PKCE, and refresh coordination.",
+  "homepage": "https://github.com/felixarntz/packages/blob/main/packages/sso/README.md",
+  "bugs": {
+    "url": "https://github.com/felixarntz/packages/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/felixarntz/packages.git",
+    "directory": "packages/sso"
+  },
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./next": {
+      "types": "./dist/next.d.ts",
+      "import": "./dist/next.js"
+    }
+  },
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "files": [
+    "dist/**/*"
+  ],
+  "scripts": {
+    "build": "tsdown",
+    "test": "vitest run",
+    "test:ci": "vitest run --coverage",
+    "typecheck": "tsc --noEmit",
+    "update-provider-metadata": "node scripts/update-provider-metadata.mjs"
+  },
+  "dependencies": {
+    "iron-session": "^9.0.1",
+    "jose": "^6.2.15",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "tsdown": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  },
+  "engines": {
+    "node": "^22.18.0 || ^24.11.0 || >=26.0.0"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  }
+}
