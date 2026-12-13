@@ -1,6 +1,6 @@
 {
   "name": "@felixarntz/blobstore",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "A blob store consumer API and a versioned adapter spec.",
   "homepage": "https://github.com/felixarntz/packages/blob/main/packages/blobstore/README.md",
   "bugs": {
