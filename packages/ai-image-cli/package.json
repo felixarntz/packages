@@ -27,15 +27,15 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@ai-sdk/provider": "^4.0.34",
+    "@ai-sdk/provider": "catalog:",
     "@commander-js/extra-typings": "catalog:",
     "@felixarntz/cli-utils": "workspace:*",
-    "ai": "^7.0.153",
+    "ai": "catalog:",
     "commander": "catalog:",
     "dotenv": "catalog:",
     "file-type": "^21.3.2",
     "sharp": "^0.35.5",
-    "zod": "^4.6.6"
+    "zod": "catalog:"
   },
   "devDependencies": {
     "tsdown": "catalog:",
