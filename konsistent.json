@@ -48,7 +48,7 @@
           "name": "package-index-files-must-be-barrel-files",
           "for": { "files": ["index.ts", "**/index.ts"] },
           "must": {
-            "areBarrelFiles": true
+            "beBarrelFiles": true
           },
           "mustNot": {
             "haveFiles": ["index.test.ts", "index.test-d.ts"]
@@ -323,7 +323,7 @@
                 "name": "${adapterName.toCamelCase()}${specName.toPascalCase()}"
               }
             ],
-            "callFunction": [
+            "callFunctions": [
               {
                 "name": "create${adapterName.toPascalCase()}${specName.toPascalCase()}"
               }
