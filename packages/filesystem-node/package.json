@@ -1,6 +1,6 @@
 {
   "name": "@felixarntz/filesystem-node",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "A Node.js filesystem adapter for @felixarntz/filesystem.",
   "homepage": "https://github.com/felixarntz/packages/blob/main/packages/filesystem-node/README.md",
   "bugs": {
