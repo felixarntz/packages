@@ -16,6 +16,9 @@ catalog:
   vitest: ^5.0.0
   zod: ^4.6.7
 
+overrides:
+  zod: ^4.6.7
+
 minimumReleaseAge: 2880 # 2 days
 
 minimumReleaseAgeExclude:
