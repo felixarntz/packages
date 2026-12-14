@@ -23,15 +23,16 @@ const SINCE_STRING_REGEX = /(?<since>'[^']*?)n\.e\.x\.t(?=')/gu;
 
 export const options: Option[] = [
   {
-    argname: "path",
     description: "Path to the WordPress plugin folder",
+    name: "path",
     parse: (value: string) => normalizeAbsolutePath({ filePath: value }),
     positional: true,
   },
   {
-    argname: "-v, --version <version>",
+    alias: "v",
     description:
       "Optional version number; if not provided, it will be read from the readme.txt file",
+    name: "version",
   },
 ];
 

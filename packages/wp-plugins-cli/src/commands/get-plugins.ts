@@ -17,20 +17,22 @@ export const description =
 
 export const options: Option[] = [
   {
-    argname: "path",
     description: "Path in which to look for WordPress plugins",
+    name: "path",
     parse: (value: string) => normalizeAbsolutePath({ filePath: value }),
     positional: true,
   },
   {
-    argname: "-n, --nesting <nesting>",
+    alias: "n",
     description:
       "Optional nesting level, to look deeper than a single directory",
+    name: "nesting",
   },
   {
-    argname: "-v, --vendor <vendor>",
+    alias: "v",
     description:
       "Optional GitHub vendor name, to only include plugins from that vendor",
+    name: "vendor",
   },
 ];
 

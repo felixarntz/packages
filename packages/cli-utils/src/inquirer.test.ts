@@ -1,4 +1,4 @@
-import { input } from "@inquirer/prompts";
+import { confirm, input, select } from "@inquirer/prompts";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { promptMissingOptions } from "./inquirer";
@@ -10,8 +10,9 @@ vi.mock("@inquirer/prompts", () => ({
 }));
 
 const aspectRatioOption = {
-  argname: "-a, --aspect-ratio <aspectRatio>",
+  alias: "a",
   description: "Aspect ratio to crop to (e.g. 16:9, 4:3)",
+  name: "aspectRatio",
   required: true,
 };
 
@@ -42,5 +43,70 @@ describe("promptMissingOptions", () => {
 
     expect(input).not.toHaveBeenCalled();
     expect(result["aspectRatio"]).toBe("16:9");
+  });
+
+  it("asks for a choice with the option default", async () => {
+    vi.mocked(select).mockResolvedValue("jpeg");
+
+    const result = await promptMissingOptions({
+      options: [
+        {
+          choices: ["jpeg", "png"],
+          defaults: "jpeg",
+          description: "Output format",
+          name: "format",
+        },
+      ],
+      optionsInput: {},
+    });
+
+    expect(select).toHaveBeenCalledWith({
+      choices: ["jpeg", "png"],
+      default: "jpeg",
+      message: "Select the output format",
+    });
+    expect(result["format"]).toBe("jpeg");
+  });
+
+  it("skips boolean flags unless they are included", async () => {
+    vi.mocked(confirm).mockResolvedValue(true);
+    const option = {
+      boolean: true,
+      description: "Verbose logging",
+      name: "verbose",
+    };
+
+    await promptMissingOptions({
+      options: [option],
+      optionsInput: {},
+    });
+    expect(confirm).not.toHaveBeenCalled();
+
+    const result = await promptMissingOptions({
+      inquireBooleanFlags: true,
+      options: [option],
+      optionsInput: {},
+    });
+
+    expect(confirm).toHaveBeenCalledWith({
+      message: "Set verbose logging",
+    });
+    expect(result["verbose"]).toBe(true);
+  });
+
+  it("does not prompt for positional arguments", async () => {
+    await promptMissingOptions({
+      options: [
+        {
+          description: "Input file",
+          name: "input",
+          positional: true,
+          required: true,
+        },
+      ],
+      optionsInput: {},
+    });
+
+    expect(input).not.toHaveBeenCalled();
   });
 });

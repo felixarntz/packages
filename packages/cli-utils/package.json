@@ -1,7 +1,7 @@
 {
   "name": "@felixarntz/cli-utils",
   "version": "0.3.0",
-  "description": "Utility functions for TypeScript CLI tools, using Commander and Inquirer",
+  "description": "Utility functions for TypeScript CLI tools, using Stricli and Inquirer",
   "homepage": "https://github.com/felixarntz/packages/blob/main/packages/cli-utils/README.md",
   "bugs": {
     "url": "https://github.com/felixarntz/packages/issues"
@@ -25,18 +25,13 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@inquirer/prompts": "^7.10.1"
+    "@inquirer/prompts": "^7.10.1",
+    "@stricli/core": "catalog:"
   },
   "devDependencies": {
-    "@commander-js/extra-typings": "catalog:",
-    "commander": "catalog:",
     "tsdown": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"
-  },
-  "peerDependencies": {
-    "@commander-js/extra-typings": "catalog:",
-    "commander": "catalog:"
   },
   "engines": {
     "node": "^22.18.0 || ^24.11.0 || >=26.0.0"

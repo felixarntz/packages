@@ -1,5 +1,4 @@
-import { program } from "@commander-js/extra-typings";
-import { withErrorHandling, withOptions } from "@felixarntz/cli-utils";
+import { runCli, withCommandOptions } from "@felixarntz/cli-utils";
 import dotenv from "dotenv";
 import {
   description as bumpTestedWpDescription,
@@ -32,59 +31,56 @@ import {
   options as verifyVersionsOptions,
 } from "./commands/verify-versions";
 
-/**
- * Initializes the application.
- */
-function initialize() {
-  dotenv.config();
+dotenv.config();
 
-  withOptions({
-    command: program.command(bumpTestedWpName),
-    options: bumpTestedWpOptions,
-  })
-    .alias("tested")
-    .description(bumpTestedWpDescription)
-    .action(withErrorHandling(bumpTestedWpHandler));
-
-  withOptions({
-    command: program.command(generateChangelogName),
-    options: generateChangelogOptions,
-  })
-    .alias("changelog")
-    .description(generateChangelogDescription)
-    .action(withErrorHandling(generateChangelogHandler));
-
-  withOptions({
-    command: program.command(getPluginsName),
-    options: getPluginsOptions,
-  })
-    .alias("plugins")
-    .description(getPluginsDescription)
-    .action(withErrorHandling(getPluginsHandler));
-
-  withOptions({
-    command: program.command(updateSinceName),
-    options: updateSinceOptions,
-  })
-    .alias("since")
-    .description(updateSinceDescription)
-    .action(withErrorHandling(updateSinceHandler));
-
-  withOptions({
-    command: program.command(verifyVersionsName),
-    options: verifyVersionsOptions,
-  })
-    .alias("versions")
-    .description(verifyVersionsDescription)
-    .action(withErrorHandling(verifyVersionsHandler));
-}
-
-/**
- * Runs the application.
- */
-function run() {
-  program.parse();
-}
-
-initialize();
-run();
+await runCli({
+  commands: [
+    withCommandOptions({
+      command: {
+        aliases: ["tested"],
+        description: bumpTestedWpDescription,
+        handler: bumpTestedWpHandler,
+        name: bumpTestedWpName,
+        options: bumpTestedWpOptions,
+      },
+    }),
+    withCommandOptions({
+      command: {
+        aliases: ["changelog"],
+        description: generateChangelogDescription,
+        handler: generateChangelogHandler,
+        name: generateChangelogName,
+        options: generateChangelogOptions,
+      },
+    }),
+    withCommandOptions({
+      command: {
+        aliases: ["plugins"],
+        description: getPluginsDescription,
+        handler: getPluginsHandler,
+        name: getPluginsName,
+        options: getPluginsOptions,
+      },
+    }),
+    withCommandOptions({
+      command: {
+        aliases: ["since"],
+        description: updateSinceDescription,
+        handler: updateSinceHandler,
+        name: updateSinceName,
+        options: updateSinceOptions,
+      },
+    }),
+    withCommandOptions({
+      command: {
+        aliases: ["versions"],
+        description: verifyVersionsDescription,
+        handler: verifyVersionsHandler,
+        name: verifyVersionsName,
+        options: verifyVersionsOptions,
+      },
+    }),
+  ],
+  description: "CLI with various tools for WordPress plugin maintenance",
+  name: "wp-plugins",
+});

@@ -2,15 +2,11 @@ import {
   getOpt,
   getVariadicArgs,
   type HandlerArgs,
-  injectFileOptionsForCommander,
   logger,
   normalizeAbsolutePath,
   type Option,
   type OptionsInput,
-  parseFileOptions,
-  promptMissingOptions,
   runWithHeartbeat,
-  stripOptionFieldsForCommander,
 } from "@felixarntz/cli-utils";
 import { type FilePart, generateText, type ModelMessage } from "ai";
 import { logCost, logTokenUsage } from "../util/ai-usage";
@@ -25,22 +21,23 @@ export const name = "edit";
 export const description =
   "Sends an input image with a prompt to generate a new image.";
 
-const actualOptions: Option[] = [
+export const options: Option[] = [
   {
-    argname: "input",
     description: "Input image file to edit",
+    name: "input",
     parse: (value: string) => normalizeAbsolutePath({ filePath: value }),
     positional: true,
     required: true,
     variadic: true,
   },
   {
-    argname: "-p, --prompt <prompt>",
+    alias: "p",
     description: "Prompt to send to the model",
+    name: "prompt",
     required: true,
   },
   {
-    argname: "-m, --model <model>",
+    alias: "m",
     choices: [
       // Due to the use of multimodal output models in this command, only Google models are supported.
       "google/gemini-3.1-flash-image",
@@ -48,19 +45,16 @@ const actualOptions: Option[] = [
       "google/gemini-nano-banana-2.1",
     ],
     description: "Model to use",
+    name: "model",
     required: true,
   },
   {
-    argname: "-o, --output <output>",
+    alias: "o",
     defaults: "output",
     description: "Output filename prefix",
+    name: "output",
   },
 ];
-
-export const options = injectFileOptionsForCommander({
-  fileOptionNames: ["prompt"],
-  options: actualOptions,
-}).map((option) => stripOptionFieldsForCommander({ option }));
 
 interface CommandConfig {
   model: string;
@@ -84,15 +78,7 @@ export const handler = async (...handlerArgs: HandlerArgs): Promise<void> => {
     prompt: textPrompt,
     model,
     output,
-  } = parseOptions(
-    await promptMissingOptions({
-      options: actualOptions,
-      optionsInput: await parseFileOptions({
-        fileOptionNames: ["prompt"],
-        optionsInput: getOpt(handlerArgs),
-      }),
-    })
-  );
+  } = parseOptions(getOpt(handlerArgs));
 
   const imageContents: FilePart[] = await Promise.all(
     inputImagePaths.map(async (inputImagePath) => {

@@ -20,14 +20,15 @@ const TESTED_UP_TO_REGEX = /^Tested up to:(?<separator>\s+)(?<version>.*)$/mu;
 
 export const options: Option[] = [
   {
-    argname: "path",
     description: "Path to the WordPress plugin folder",
+    name: "path",
     parse: (value: string) => normalizeAbsolutePath({ filePath: value }),
     positional: true,
   },
   {
-    argname: "-v, --version <version>",
+    alias: "v",
     description: "WordPress version number to specify in Tested Up To",
+    name: "version",
     required: true,
   },
 ];

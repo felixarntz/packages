@@ -6,9 +6,7 @@ import {
   normalizeAbsolutePath,
   type Option,
   type OptionsInput,
-  promptMissingOptions,
   runWithHeartbeat,
-  stripOptionFieldsForCommander,
 } from "@felixarntz/cli-utils";
 import { generateText, type ModelMessage, Output } from "ai";
 import { z } from "zod";
@@ -23,38 +21,37 @@ import {
 export const name = "crop";
 export const description = "Crops an input image to a given aspect ratio.";
 
-const actualOptions: Option[] = [
+export const options: Option[] = [
   {
-    argname: "input",
     description: "Input image file to crop",
+    name: "input",
     parse: (value: string) => normalizeAbsolutePath({ filePath: value }),
     positional: true,
     required: true,
   },
   {
-    argname: "-a, --aspect-ratio <aspectRatio>",
+    alias: "a",
     description: "Aspect ratio to crop to (e.g. 16:9, 4:3)",
+    name: "aspectRatio",
     required: true,
   },
   {
-    argname: "-m, --model <model>",
+    alias: "m",
     choices: [
       "openai/gpt-6-luna-fast",
       "google/gemini-3.8-flash",
       "google/gemini-3.5-flash-lite",
     ],
     description: "Model to use for determining optimal crop position",
+    name: "model",
     required: true,
   },
   {
-    argname: "-o, --output <output>",
+    alias: "o",
     description: "Output filename prefix, to place the output file elsewhere",
+    name: "output",
   },
 ];
-
-export const options = actualOptions.map((option) =>
-  stripOptionFieldsForCommander({ option })
-);
 
 interface CommandConfig {
   aspectRatio: string;
@@ -73,12 +70,7 @@ const parseOptions = (opt: OptionsInput): CommandConfig => {
 
 export const handler = async (...handlerArgs: HandlerArgs): Promise<void> => {
   const [inputImagePath] = getArgs(handlerArgs);
-  const { aspectRatio, model, output } = parseOptions(
-    await promptMissingOptions({
-      options: actualOptions,
-      optionsInput: getOpt(handlerArgs),
-    })
-  );
+  const { aspectRatio, model, output } = parseOptions(getOpt(handlerArgs));
 
   // Parse aspect ratio
   const ratioParts = aspectRatio.split(":");

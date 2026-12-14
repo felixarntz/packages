@@ -22,8 +22,8 @@ const HEADER_VERSION_REGEX =
 
 export const options: Option[] = [
   {
-    argname: "path",
     description: "Path to the WordPress plugin folder",
+    name: "path",
     parse: (value: string) => normalizeAbsolutePath({ filePath: value }),
     positional: true,
   },

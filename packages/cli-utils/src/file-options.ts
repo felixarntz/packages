@@ -1,10 +1,5 @@
-import {
-  camelCaseFlagName,
-  type Option,
-  type OptionsInput,
-  parseFlagName,
-} from "./commander";
 import { readTextFile } from "./fs";
+import type { Option, OptionsInput } from "./options";
 import { normalizeAbsolutePath } from "./paths";
 
 export const parseFileOptions = async (opts: {
@@ -16,9 +11,8 @@ export const parseFileOptions = async (opts: {
 
   await Promise.all(
     fileOptionNames.map(async (fileOptionName) => {
-      const fileOptionKey = `${fileOptionName}-file`;
-      const fileKey = camelCaseFlagName(fileOptionKey);
-      const valueKey = camelCaseFlagName(fileOptionName);
+      const fileKey = `${fileOptionName}File`;
+      const valueKey = fileOptionName;
       if (!optionsInput[fileKey] || optionsInput[valueKey] !== undefined) {
         return;
       }
@@ -54,12 +48,11 @@ export const parseAndValidateFileOptions = async (opts: {
       continue;
     }
 
-    const argname = parseFlagName(option.argname);
-    if (completeOptionsInput[camelCaseFlagName(argname)] === undefined) {
+    if (completeOptionsInput[option.name] === undefined) {
       if (option.defaults !== undefined) {
-        completeOptionsInput[camelCaseFlagName(argname)] = option.defaults;
+        completeOptionsInput[option.name] = option.defaults;
       } else if (option.required) {
-        throw new Error(`Missing required option: --${argname}`);
+        throw new Error(`Missing required option: --${option.name}`);
       }
     }
   }
@@ -67,7 +60,7 @@ export const parseAndValidateFileOptions = async (opts: {
   return completeOptionsInput;
 };
 
-export const injectFileOptionsForCommander = (opts: {
+export const injectFileOptions = (opts: {
   fileOptionNames: string[];
   options: Option[];
 }): Option[] => {
@@ -77,32 +70,24 @@ export const injectFileOptionsForCommander = (opts: {
   const newOptions: Option[] = [];
 
   for (const option of options) {
-    if (
-      option.positional ||
-      !fileOptionNamesMap.has(parseFlagName(option.argname))
-    ) {
+    if (option.positional || !fileOptionNamesMap.has(option.name)) {
       newOptions.push(option);
       continue;
     }
 
-    const argname = parseFlagName(option.argname);
-
-    const modifiedOption: Option = { ...option };
-    modifiedOption.required = undefined;
-    modifiedOption.defaults = undefined;
-    newOptions.push(modifiedOption);
+    newOptions.push(option);
 
     let newDescription = "";
     if (option.description) {
       newDescription = `Path to a file containing the ${lowercaseFirstLetter(option.description)}`;
     } else {
       // Fallback, although descriptions should always be provided.
-      newDescription = `Path to a file containing the value for '${argname}'`;
+      newDescription = `Path to a file containing the value for '${option.name}'`;
     }
 
     newOptions.push({
-      argname: `--${argname}-file <path>`,
       description: newDescription,
+      name: `${option.name}File`,
       parse: (value: string) => normalizeAbsolutePath({ filePath: value }),
     });
   }

@@ -40,20 +40,22 @@ const FIX_ISSUE_REGEX = /Fix(?:es)? #(?<issue>\d+)/iu;
 
 export const options: Option[] = [
   {
-    argname: "path",
     description: "Path to the WordPress plugin folder",
+    name: "path",
     parse: (value: string) => normalizeAbsolutePath({ filePath: value }),
     positional: true,
   },
   {
-    argname: "-r, --repository <repository>",
+    alias: "r",
     description:
       'Optional git repository as "owner/repo", to override using the one from the current working directory',
+    name: "repository",
   },
   {
-    argname: "-t, --tag <tag>",
+    alias: "t",
     description:
       "Optional tag name, to generate changelog for that specific tag",
+    name: "tag",
   },
 ];
 

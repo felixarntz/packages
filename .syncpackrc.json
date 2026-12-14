@@ -10,8 +10,7 @@
     {
       "label": "Shared deps must come from the catalog",
       "dependencies": [
-        "@commander-js/extra-typings",
-        "commander",
+        "@stricli/core",
         "dotenv",
         "tsdown",
         "typescript",

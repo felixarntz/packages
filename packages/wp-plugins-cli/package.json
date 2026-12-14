@@ -27,10 +27,8 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@commander-js/extra-typings": "catalog:",
     "@felixarntz/cli-utils": "workspace:*",
     "@octokit/rest": "^22.0.1",
-    "commander": "catalog:",
     "dotenv": "catalog:",
     "fast-glob": "^3.3.3",
     "simple-git": "^4.0.2"

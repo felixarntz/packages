@@ -6,38 +6,34 @@ import {
   normalizeAbsolutePath,
   type Option,
   type OptionsInput,
-  promptMissingOptions,
-  stripOptionFieldsForCommander,
 } from "@felixarntz/cli-utils";
 import { readImageFile, sharp, writeImageFile } from "../util/images";
 
 export const name = "optimize";
 export const description = "Optimizes an image for web delivery.";
 
-const actualOptions: Option[] = [
+export const options: Option[] = [
   {
-    argname: "input",
     description: "Input image file to optimize",
+    name: "input",
     parse: (value: string) => normalizeAbsolutePath({ filePath: value }),
     positional: true,
     required: true,
   },
   {
-    argname: "-f, --format <format>",
+    alias: "f",
     choices: ["jpeg", "webp", "avif", "png"],
     defaults: "jpeg",
     description: "Output format",
+    name: "format",
     required: false,
   },
   {
-    argname: "-o, --output <output>",
+    alias: "o",
     description: "Output filename prefix, to place the output file elsewhere",
+    name: "output",
   },
 ];
-
-export const options = actualOptions.map((option) =>
-  stripOptionFieldsForCommander({ option })
-);
 
 interface CommandConfig {
   format: "jpeg" | "webp" | "avif" | "png";
@@ -55,12 +51,7 @@ const parseOptions = (opt: OptionsInput): CommandConfig => {
 
 export const handler = async (...handlerArgs: HandlerArgs): Promise<void> => {
   const [inputImagePath] = getArgs(handlerArgs);
-  const { format, output } = parseOptions(
-    await promptMissingOptions({
-      options: actualOptions,
-      optionsInput: getOpt(handlerArgs),
-    })
-  );
+  const { format, output } = parseOptions(getOpt(handlerArgs));
 
   const inputImage = await readImageFile(inputImagePath);
 

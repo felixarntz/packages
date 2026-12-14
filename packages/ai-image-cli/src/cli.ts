@@ -1,5 +1,4 @@
-import { program } from "@commander-js/extra-typings";
-import { withErrorHandling, withOptions } from "@felixarntz/cli-utils";
+import { runCli, withCommandOptions } from "@felixarntz/cli-utils";
 import dotenv from "dotenv";
 import {
   description as cropDescription,
@@ -26,41 +25,49 @@ import {
   options as upscaleOptions,
 } from "./commands/upscale";
 
-/**
- * Initializes the application.
- */
-function initialize() {
-  dotenv.config();
+dotenv.config();
 
-  withOptions({ command: program.command(editName), options: editOptions })
-    .description(editDescription)
-    .action(withErrorHandling(editHandler));
-
-  withOptions({ command: program.command(cropName), options: cropOptions })
-    .description(cropDescription)
-    .action(withErrorHandling(cropHandler));
-
-  withOptions({
-    command: program.command(optimizeName),
-    options: optimizeOptions,
-  })
-    .description(optimizeDescription)
-    .action(withErrorHandling(optimizeHandler));
-
-  withOptions({
-    command: program.command(upscaleName),
-    options: upscaleOptions,
-  })
-    .description(upscaleDescription)
-    .action(withErrorHandling(upscaleHandler));
-}
-
-/**
- * Runs the application.
- */
-function run() {
-  program.parse();
-}
-
-initialize();
-run();
+await runCli({
+  commands: [
+    withCommandOptions({
+      command: {
+        description: editDescription,
+        handler: editHandler,
+        name: editName,
+        options: editOptions,
+      },
+      fileOptionNames: ["prompt"],
+      promptForMissing: true,
+    }),
+    withCommandOptions({
+      command: {
+        description: cropDescription,
+        handler: cropHandler,
+        name: cropName,
+        options: cropOptions,
+      },
+      promptForMissing: true,
+    }),
+    withCommandOptions({
+      command: {
+        description: optimizeDescription,
+        handler: optimizeHandler,
+        name: optimizeName,
+        options: optimizeOptions,
+      },
+      promptForMissing: true,
+    }),
+    withCommandOptions({
+      command: {
+        description: upscaleDescription,
+        handler: upscaleHandler,
+        name: upscaleName,
+        options: upscaleOptions,
+      },
+      promptForMissing: true,
+    }),
+  ],
+  description:
+    "CLI for editing, cropping, optimizing, and upscaling images using AI.",
+  name: "ai-image",
+});

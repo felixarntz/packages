@@ -28,10 +28,8 @@
   },
   "dependencies": {
     "@ai-sdk/provider": "catalog:",
-    "@commander-js/extra-typings": "catalog:",
     "@felixarntz/cli-utils": "workspace:*",
     "ai": "catalog:",
-    "commander": "catalog:",
     "dotenv": "catalog:",
     "file-type": "^21.3.2",
     "sharp": "^0.35.5",

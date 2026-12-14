@@ -6,9 +6,7 @@ import {
   normalizeAbsolutePath,
   type Option,
   type OptionsInput,
-  promptMissingOptions,
   runWithHeartbeat,
-  stripOptionFieldsForCommander,
 } from "@felixarntz/cli-utils";
 import { generateText, type ModelMessage } from "ai";
 import { logCost, logTokenUsage } from "../util/ai-usage";
@@ -23,39 +21,38 @@ import {
 export const name = "upscale";
 export const description = "Upscales an input image.";
 
-const actualOptions: Option[] = [
+export const options: Option[] = [
   {
-    argname: "input",
     description: "Input image file to upscale",
+    name: "input",
     parse: (value: string) => normalizeAbsolutePath({ filePath: value }),
     positional: true,
     required: true,
   },
   {
-    argname: "-s, --size <size>",
+    alias: "s",
     choices: ["2K", "4K"],
     description: "Size to upscale to",
+    name: "size",
     required: true,
   },
   {
-    argname: "-m, --model <model>",
+    alias: "m",
     choices: [
       // Due to the use of multimodal output models in this command, only Google models are supported.
       "google/gemini-nano-banana-2.1",
       "google/gemini-3.1-flash-image",
     ],
     description: "Model to use for upscaling",
+    name: "model",
     required: true,
   },
   {
-    argname: "-o, --output <output>",
+    alias: "o",
     description: "Output filename prefix, to place the output file elsewhere",
+    name: "output",
   },
 ];
-
-export const options = actualOptions.map((option) =>
-  stripOptionFieldsForCommander({ option })
-);
 
 interface CommandConfig {
   model: string;
@@ -74,12 +71,7 @@ const parseOptions = (opt: OptionsInput): CommandConfig => {
 
 export const handler = async (...handlerArgs: HandlerArgs): Promise<void> => {
   const [inputImagePath] = getArgs(handlerArgs);
-  const { model, output, size } = parseOptions(
-    await promptMissingOptions({
-      options: actualOptions,
-      optionsInput: getOpt(handlerArgs),
-    })
-  );
+  const { model, output, size } = parseOptions(getOpt(handlerArgs));
 
   const inputImage = await ensureCorrectOrientation(
     await readImageFile(inputImagePath)
