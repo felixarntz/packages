@@ -44,10 +44,11 @@ export const getArgs = (handlerArgs: HandlerArgs): string[] =>
 export const getVariadicArgs = (opts: {
   handlerArgs: HandlerArgs;
   index: number;
-}): string[] => {
-  const value = opts.handlerArgs[opts.index + 1];
-  return Array.isArray(value) ? value.map(String) : [];
-};
+}): string[] =>
+  opts.handlerArgs
+    .slice(opts.index + 1)
+    .flatMap((value) => (Array.isArray(value) ? value : [value]))
+    .map(String);
 
 export const getOpt = (handlerArgs: HandlerArgs): OptionsInput =>
   handlerArgs[0] as OptionsInput;

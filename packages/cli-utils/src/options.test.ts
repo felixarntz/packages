@@ -77,6 +77,17 @@ describe("handler argument helpers", () => {
       })
     ).toEqual(["a.png", "b.png"]);
   });
+
+  it("reads separate variadic positional arguments", () => {
+    const handlerArgs: HandlerArgs = [{}, "a.png", "b.png"];
+
+    expect(
+      getVariadicArgs({
+        handlerArgs,
+        index: 0,
+      })
+    ).toEqual(["a.png", "b.png"]);
+  });
 });
 
 describe("withCommandOptions", () => {
