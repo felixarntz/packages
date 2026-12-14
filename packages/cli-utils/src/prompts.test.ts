@@ -1,12 +1,13 @@
-import { confirm, input, select } from "@inquirer/prompts";
+import { confirm, select, text } from "@clack/prompts";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { promptMissingOptions } from "./inquirer";
+import { promptMissingOptions } from "./prompts";
 
-vi.mock("@inquirer/prompts", () => ({
+vi.mock("@clack/prompts", () => ({
   confirm: vi.fn(),
-  input: vi.fn(),
+  isCancel: vi.fn(() => false),
   select: vi.fn(),
+  text: vi.fn(),
 }));
 
 const aspectRatioOption = {
@@ -22,7 +23,7 @@ describe("promptMissingOptions", () => {
   });
 
   it("stores a prompted hyphenated flag under its camelCase name", async () => {
-    vi.mocked(input).mockResolvedValue("1:1");
+    vi.mocked(text).mockResolvedValue("1:1");
 
     const result = await promptMissingOptions({
       options: [aspectRatioOption],
@@ -41,7 +42,7 @@ describe("promptMissingOptions", () => {
       },
     });
 
-    expect(input).not.toHaveBeenCalled();
+    expect(text).not.toHaveBeenCalled();
     expect(result["aspectRatio"]).toBe("16:9");
   });
 
@@ -61,9 +62,9 @@ describe("promptMissingOptions", () => {
     });
 
     expect(select).toHaveBeenCalledWith({
-      choices: ["jpeg", "png"],
-      default: "jpeg",
+      initialValue: "jpeg",
       message: "Select the output format",
+      options: [{ value: "jpeg" }, { value: "png" }],
     });
     expect(result["format"]).toBe("jpeg");
   });
@@ -83,12 +84,13 @@ describe("promptMissingOptions", () => {
     expect(confirm).not.toHaveBeenCalled();
 
     const result = await promptMissingOptions({
-      inquireBooleanFlags: true,
       options: [option],
       optionsInput: {},
+      promptForBooleanFlags: true,
     });
 
     expect(confirm).toHaveBeenCalledWith({
+      initialValue: false,
       message: "Set verbose logging",
     });
     expect(result["verbose"]).toBe(true);
@@ -107,6 +109,6 @@ describe("promptMissingOptions", () => {
       optionsInput: {},
     });
 
-    expect(input).not.toHaveBeenCalled();
+    expect(text).not.toHaveBeenCalled();
   });
 });

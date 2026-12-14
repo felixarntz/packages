@@ -1,13 +1,13 @@
-import { confirm, input, select } from "@inquirer/prompts";
+import { confirm, isCancel, select, text } from "@clack/prompts";
 import type { Option, OptionsInput } from "./options";
 
-export const promptMissingOption = (opts: {
+export const promptMissingOption = async (opts: {
   inputValue?: string | boolean;
   option: Option;
 }): Promise<string | boolean> => {
   const { inputValue, option } = opts;
   if (inputValue !== undefined) {
-    return Promise.resolve(inputValue);
+    return inputValue;
   }
 
   let message = "";
@@ -27,39 +27,56 @@ export const promptMissingOption = (opts: {
   }
 
   if (option.boolean) {
-    return confirm({
+    const value = await confirm({
+      initialValue: false,
       message,
     });
+    if (isCancel(value)) {
+      throw new Error("Prompt cancelled");
+    }
+    return value;
   }
 
   if (option.choices) {
-    return select({
-      choices: option.choices,
-      default: option.defaults,
+    const value = await select({
+      initialValue: option.defaults,
       message,
+      options: option.choices.map((choice) => ({ value: choice })),
     });
+    if (isCancel(value)) {
+      throw new Error("Prompt cancelled");
+    }
+    return value;
   }
 
-  return input({
-    default: option.defaults,
+  const value = await text({
+    defaultValue: option.defaults,
+    initialValue: option.defaults,
     message,
-    required: option.required ?? false,
+    validate: (entered) =>
+      option.required && (entered ?? "").trim() === ""
+        ? "This field is required"
+        : undefined,
   });
+  if (isCancel(value)) {
+    throw new Error("Prompt cancelled");
+  }
+  return value;
 };
 
 export const promptMissingOptions = async (opts: {
-  inquireBooleanFlags?: boolean;
   options: Option[];
   optionsInput: OptionsInput;
+  promptForBooleanFlags?: boolean;
 }): Promise<OptionsInput> => {
-  const { inquireBooleanFlags, options, optionsInput } = opts;
+  const { options, optionsInput, promptForBooleanFlags } = opts;
   const completeOptionsInput: OptionsInput = { ...optionsInput };
 
   for (const option of options) {
     if (option.positional) {
       continue;
     }
-    if (!inquireBooleanFlags && option.boolean) {
+    if (!promptForBooleanFlags && option.boolean) {
       continue;
     }
     const flagName = option.name;

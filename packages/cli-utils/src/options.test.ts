@@ -1,7 +1,7 @@
 import { mkdtemp, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { input } from "@inquirer/prompts";
+import { text } from "@clack/prompts";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   type CliCommand,
@@ -14,10 +14,11 @@ import {
   withCommandOptions,
 } from "./options";
 
-vi.mock("@inquirer/prompts", () => ({
+vi.mock("@clack/prompts", () => ({
   confirm: vi.fn(),
-  input: vi.fn(),
+  isCancel: vi.fn(() => false),
   select: vi.fn(),
+  text: vi.fn(),
 }));
 
 const promptOption = {
@@ -117,7 +118,7 @@ describe("withCommandOptions", () => {
       positional: ["image.png"],
     });
 
-    expect(input).not.toHaveBeenCalled();
+    expect(text).not.toHaveBeenCalled();
     expect(seen[0]).toMatchObject({
       output: "output",
       prompt: "make it square",
@@ -125,7 +126,7 @@ describe("withCommandOptions", () => {
   });
 
   it("prompts for missing declared flags and not for a file-backed flag", async () => {
-    vi.mocked(input).mockResolvedValue("from the prompt");
+    vi.mocked(text).mockResolvedValue("from the prompt");
     const seen: CommandFlags[] = [];
     const wrapped = withCommandOptions({
       command: {
@@ -151,15 +152,14 @@ describe("withCommandOptions", () => {
       positional: ["image.png"],
     });
 
-    expect(input).toHaveBeenCalledTimes(2);
-    expect(vi.mocked(input).mock.calls.map((call) => call[0]?.message)).toEqual(
-      [
-        "Enter the prompt to send to the model",
-        "Enter the output filename prefix",
-      ]
-    );
-    expect(vi.mocked(input).mock.calls[0]?.[0]).toMatchObject({
-      required: true,
+    expect(text).toHaveBeenCalledTimes(2);
+    expect(vi.mocked(text).mock.calls.map((call) => call[0]?.message)).toEqual([
+      "Enter the prompt to send to the model",
+      "Enter the output filename prefix",
+    ]);
+    expect(vi.mocked(text).mock.calls[1]?.[0]).toMatchObject({
+      defaultValue: "output",
+      initialValue: "output",
     });
     expect(seen[0]).toMatchObject({
       output: "from the prompt",
@@ -189,9 +189,9 @@ describe("withCommandOptions", () => {
       positional: ["image.png"],
     });
 
-    expect(vi.mocked(input).mock.calls.map((call) => call[0]?.message)).toEqual(
-      ["Enter the output filename prefix"]
-    );
+    expect(vi.mocked(text).mock.calls.map((call) => call[0]?.message)).toEqual([
+      "Enter the output filename prefix",
+    ]);
     expect(seen[0]).toMatchObject({ prompt: "from the file" });
   });
 

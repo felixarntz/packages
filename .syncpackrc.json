@@ -10,6 +10,7 @@
     {
       "label": "Shared deps must come from the catalog",
       "dependencies": [
+        "@clack/prompts",
         "@stricli/core",
         "dotenv",
         "tsdown",

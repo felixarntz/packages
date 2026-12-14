@@ -1,7 +1,7 @@
 {
   "name": "@felixarntz/cli-utils",
   "version": "0.3.0",
-  "description": "Utility functions for TypeScript CLI tools, using Stricli and Inquirer",
+  "description": "Utility functions for TypeScript CLI tools, using Stricli and Clack",
   "homepage": "https://github.com/felixarntz/packages/blob/main/packages/cli-utils/README.md",
   "bugs": {
     "url": "https://github.com/felixarntz/packages/issues"
@@ -25,7 +25,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@inquirer/prompts": "^7.10.1",
+    "@clack/prompts": "catalog:",
     "@stricli/core": "catalog:"
   },
   "devDependencies": {

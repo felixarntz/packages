@@ -14,8 +14,8 @@ import {
   parseAndValidateFileOptions,
   parseFileOptions,
 } from "./file-options";
-import { promptMissingOptions } from "./inquirer";
 import { logger } from "./logger";
+import { promptMissingOptions } from "./prompts";
 
 export type CommandFlags = Record<string, string | boolean | undefined>;
 
