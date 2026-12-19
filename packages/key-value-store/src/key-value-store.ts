@@ -1,7 +1,7 @@
+import { createRecord } from "@felixarntz/record";
 import type { BatchResult, OkOrError } from "./ok-or-error";
 import type { KeyValueStoreAdapterV1 } from "./spec";
 import { mapWithConcurrency } from "./util/map-with-concurrency";
-import { createRecord } from "./util/record";
 import { assertTtlSeconds } from "./util/ttl";
 
 /**

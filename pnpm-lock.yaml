@@ -113,6 +113,10 @@ importers:
         version: 5.0.5(@opentelemetry/api@1.9.0)(@types/node@24.10.9)(@vitest/coverage-v8@5.0.5)(vite@8.3.5(@types/node@24.10.9)(esbuild@0.27.2)(jiti@2.7.0)(yaml@2.9.1))
 
   packages/blobstore:
+    dependencies:
+      '@felixarntz/record':
+        specifier: workspace:*
+        version: link:../record
     devDependencies:
       tsdown:
         specifier: 'catalog:'
@@ -235,6 +239,10 @@ importers:
         version: 5.0.5(@opentelemetry/api@1.9.0)(@types/node@24.10.9)(@vitest/coverage-v8@5.0.5)(vite@8.3.5(@types/node@24.10.9)(esbuild@0.27.2)(jiti@2.7.0)(yaml@2.9.1))
 
   packages/key-value-store:
+    dependencies:
+      '@felixarntz/record':
+        specifier: workspace:*
+        version: link:../record
     devDependencies:
       tsdown:
         specifier: 'catalog:'

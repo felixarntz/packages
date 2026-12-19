@@ -1,3 +1,4 @@
+import { createRecord } from "@felixarntz/record";
 import { FileNotFoundError } from "./errors";
 import type { BatchResult, OkOrError } from "./ok-or-error";
 import type { BlobstoreAdapterV1 } from "./spec";
@@ -6,7 +7,6 @@ import {
   assertBodyWithinMaxFileBytes,
   assertMaxFileBytes,
 } from "./util/max-bytes";
-import { createRecord } from "./util/record";
 import { decodeUtf8, encodeUtf8 } from "./util/utf8";
 
 /**
