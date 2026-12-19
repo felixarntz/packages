@@ -1,5 +1,15 @@
 # @felixarntz/ai-image-cli
 
+## 0.1.2
+
+### Patch Changes
+
+- 03174b9: chore(ai-image-cli): migrate to new `cli-utils` version using `stricli`
+- 65dcf1d: chore(ai-image-cli): update `ai` and `zod` to their latest versions
+- Updated dependencies [03174b9]
+- Updated dependencies [201c598]
+  - @felixarntz/cli-utils@0.4.0
+
 ## 0.1.1
 
 ### Patch Changes

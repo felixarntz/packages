@@ -1,6 +1,6 @@
 {
   "name": "@felixarntz/key-value-store-upstash-redis",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "An Upstash Redis adapter for @felixarntz/key-value-store.",
   "homepage": "https://github.com/felixarntz/packages/blob/main/packages/key-value-store-upstash-redis/README.md",
   "bugs": {

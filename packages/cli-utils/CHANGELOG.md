@@ -1,5 +1,12 @@
 # @felixarntz/cli-utils
 
+## 0.4.0
+
+### Minor Changes
+
+- 03174b9: feat(cli-utils): migrate to use `stricli` instead of `commander`
+- 201c598: feat(cli-utils): migrate from `inquirer` to `@clack/prompts`
+
 ## 0.3.0
 
 ### Minor Changes
