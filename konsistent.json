@@ -81,7 +81,7 @@
       "name": "consumer-adapter-abstraction-package-must-follow-required-structure",
       "description": "Every package providing a consumer / adapter abstraction must follow the required structure.",
       "paths": [
-        "packages/{packageName:matches(^((blobstore)|(filesystem))$)}/src"
+        "packages/{packageName:matches(^((blobstore)|(filesystem)|(key-value-store))$)}/src"
       ],
       "must": [
         {
@@ -241,7 +241,7 @@
       "name": "spec-adapter-package-must-follow-required-structure",
       "description": "Every package implementing a specific spec adapter must follow the required structure.",
       "paths": [
-        "packages/{specName:matches(^((blobstore)|(filesystem))$)}-{adapterName}/src"
+        "packages/{specName:matches(^((blobstore)|(filesystem)|(key-value-store))$)}-{adapterName}/src"
       ],
       "must": [
         {
