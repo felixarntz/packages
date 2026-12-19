@@ -1,6 +1,6 @@
 {
   "name": "@felixarntz/key-value-store",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "A key-value store consumer API and a versioned adapter spec.",
   "homepage": "https://github.com/felixarntz/packages/blob/main/packages/key-value-store/README.md",
   "bugs": {

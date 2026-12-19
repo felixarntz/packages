@@ -1,5 +1,14 @@
 # @felixarntz/wp-plugins-cli
 
+## 0.2.3
+
+### Patch Changes
+
+- 03174b9: chore(wp-plugins-cli): migrate to new `cli-utils` version using `stricli`
+- Updated dependencies [03174b9]
+- Updated dependencies [201c598]
+  - @felixarntz/cli-utils@0.4.0
+
 ## 0.2.2
 
 ### Patch Changes

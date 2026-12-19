@@ -1,6 +1,6 @@
 {
   "name": "@felixarntz/key-value-store-memory",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "An in-memory adapter for @felixarntz/key-value-store.",
   "homepage": "https://github.com/felixarntz/packages/blob/main/packages/key-value-store-memory/README.md",
   "bugs": {
