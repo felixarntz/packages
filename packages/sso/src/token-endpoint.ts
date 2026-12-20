@@ -1,5 +1,22 @@
 import type { OauthProvider } from "./openid-configuration";
 
+const RFC7523_JWT_BEARER =
+  "urn:ietf:params:oauth:client-assertion-type:jwt-bearer";
+
+/**
+ * Confidential client credentials. Exactly one of `clientSecret`,
+ * `getClientSecret`, and `getClientAssertion` is set.
+ */
+export type OauthClient =
+  | { clientId: string; clientSecret: string }
+  | { clientId: string; getClientSecret: () => string | Promise<string> }
+  | {
+      clientId: string;
+      getClientAssertion: () => string | Promise<string>;
+      /** Assertion-type URN. Required only when discovery allows more than one. */
+      clientAssertionType?: string;
+    };
+
 /** OAuth token values returned by a successful authorization or refresh. */
 export interface OauthTokenSet {
   accessToken: string;
@@ -25,16 +42,14 @@ export type TokenEndpointResult =
  */
 export function exchangeAuthorizationCode(opts: {
   provider: OauthProvider;
-  clientId: string;
-  clientSecret: string;
+  client: OauthClient;
   code: string;
   codeVerifier: string;
   redirectUri: string;
   requestTimeout: number;
 }): Promise<TokenEndpointResult> {
   return requestToken({
-    clientId: opts.clientId,
-    clientSecret: opts.clientSecret,
+    client: opts.client,
     provider: opts.provider,
     requestTimeout: opts.requestTimeout,
     requireIdToken: true,
@@ -56,14 +71,12 @@ export function exchangeAuthorizationCode(opts: {
  */
 export function refreshAccessToken(opts: {
   provider: OauthProvider;
-  clientId: string;
-  clientSecret: string;
+  client: OauthClient;
   refreshToken: string;
   requestTimeout: number;
 }): Promise<TokenEndpointResult> {
   return requestToken({
-    clientId: opts.clientId,
-    clientSecret: opts.clientSecret,
+    client: opts.client,
     provider: opts.provider,
     requestTimeout: opts.requestTimeout,
     requireIdToken: false,
@@ -83,8 +96,7 @@ export function refreshAccessToken(opts: {
  */
 export async function revokeAccessToken(opts: {
   provider: OauthProvider;
-  clientId: string;
-  clientSecret: string;
+  client: OauthClient;
   accessToken: string;
   requestTimeout: number;
 }): Promise<void> {
@@ -102,23 +114,14 @@ export async function revokeAccessToken(opts: {
   const headers = new Headers({
     "Content-Type": "application/x-www-form-urlencoded",
   });
-  const authMethod = getClientAuthMethod({
+
+  await applyClientAuth({
+    client: opts.client,
+    headers,
     provider: opts.provider,
     revocation: true,
+    values,
   });
-
-  if (authMethod === "client_secret_basic") {
-    headers.set(
-      "Authorization",
-      `Basic ${encodeClientCredentials({
-        clientId: opts.clientId,
-        clientSecret: opts.clientSecret,
-      })}`
-    );
-  } else {
-    values.set("client_id", opts.clientId);
-    values.set("client_secret", opts.clientSecret);
-  }
 
   const response = await fetch(endpoint, {
     body: values,
@@ -136,8 +139,7 @@ export async function revokeAccessToken(opts: {
 /** Performs a form-encoded request to the provider's token endpoint. */
 async function requestToken(opts: {
   provider: OauthProvider;
-  clientId: string;
-  clientSecret: string;
+  client: OauthClient;
   requestTimeout: number;
   values: Record<string, string>;
   requireIdToken: boolean;
@@ -149,21 +151,13 @@ async function requestToken(opts: {
   });
   const values = new URLSearchParams(opts.values);
 
-  if (
-    getClientAuthMethod({ provider: opts.provider, revocation: false }) ===
-    "client_secret_basic"
-  ) {
-    headers.set(
-      "Authorization",
-      `Basic ${encodeClientCredentials({
-        clientId: opts.clientId,
-        clientSecret: opts.clientSecret,
-      })}`
-    );
-  } else {
-    values.set("client_id", opts.clientId);
-    values.set("client_secret", opts.clientSecret);
-  }
+  await applyClientAuth({
+    client: opts.client,
+    headers,
+    provider: opts.provider,
+    revocation: false,
+    values,
+  });
 
   const abortSignal = AbortSignal.timeout(
     toTimeoutMilliseconds(opts.requestTimeout)
@@ -240,17 +234,12 @@ async function requestToken(opts: {
   return { ok: true, tokens };
 }
 
-/** Selects a supported confidential-client authentication method. */
-function getClientAuthMethod(opts: {
+/** Selects a supported client-secret authentication method. */
+export function getClientSecretAuthMethod(opts: {
   provider: OauthProvider;
   revocation: boolean;
 }): "client_secret_basic" | "client_secret_post" {
-  const { provider, revocation } = opts;
-  const { metadata } = provider;
-  const supportedMethods = revocation
-    ? (metadata.revocation_endpoint_auth_methods_supported ??
-      metadata.token_endpoint_auth_methods_supported)
-    : metadata.token_endpoint_auth_methods_supported;
+  const supportedMethods = getSupportedAuthMethods(opts);
 
   if (!supportedMethods || supportedMethods.includes("client_secret_basic")) {
     return "client_secret_basic";
@@ -263,6 +252,150 @@ function getClientAuthMethod(opts: {
   throw new Error(
     "The provider does not support client secret authentication."
   );
+}
+
+/**
+ * Resolves the `client_assertion_type` URN for an assertion client.
+ * An explicit type must be one of the provider's assertion candidates.
+ */
+export function getClientAssertionType(opts: {
+  clientAssertionType?: string;
+  provider: OauthProvider;
+  revocation: boolean;
+}): string {
+  const candidates = supportedAssertionTypes(getSupportedAuthMethods(opts));
+  const { clientAssertionType } = opts;
+
+  if (clientAssertionType !== undefined) {
+    if (!candidates.includes(clientAssertionType)) {
+      throw new Error(
+        `The provider does not support the client assertion type ${clientAssertionType}.`
+      );
+    }
+
+    return clientAssertionType;
+  }
+
+  if (candidates.length === 1) {
+    const [onlyCandidate] = candidates;
+
+    if (onlyCandidate !== undefined) {
+      return onlyCandidate;
+    }
+  }
+
+  if (candidates.length > 1) {
+    throw new Error(
+      "The provider advertises multiple client assertion types. Set clientAssertionType."
+    );
+  }
+
+  throw new Error(
+    "The provider does not support client assertion authentication."
+  );
+}
+
+/** Adds client authentication to a form body and its request headers. */
+async function applyClientAuth(opts: {
+  client: OauthClient;
+  headers: Headers;
+  provider: OauthProvider;
+  revocation: boolean;
+  values: URLSearchParams;
+}): Promise<void> {
+  const { client } = opts;
+
+  if ("getClientAssertion" in client) {
+    const assertionType = getClientAssertionType({
+      clientAssertionType: client.clientAssertionType,
+      provider: opts.provider,
+      revocation: opts.revocation,
+    });
+    const assertion = await client.getClientAssertion();
+
+    if (assertion.length === 0) {
+      throw new Error("The OAuth client assertion is empty.");
+    }
+
+    opts.values.set("client_id", client.clientId);
+    opts.values.set("client_assertion_type", assertionType);
+    opts.values.set("client_assertion", assertion);
+    return;
+  }
+
+  const clientSecret = await resolveClientSecret(client);
+  const authMethod = getClientSecretAuthMethod({
+    provider: opts.provider,
+    revocation: opts.revocation,
+  });
+
+  if (authMethod === "client_secret_basic") {
+    opts.headers.set(
+      "Authorization",
+      `Basic ${encodeClientCredentials({
+        clientId: client.clientId,
+        clientSecret,
+      })}`
+    );
+    return;
+  }
+
+  opts.values.set("client_id", client.clientId);
+  opts.values.set("client_secret", clientSecret);
+}
+
+/** Reads the secret method list, with revocation falling back to the token list. */
+function getSupportedAuthMethods(opts: {
+  provider: OauthProvider;
+  revocation: boolean;
+}): readonly string[] | undefined {
+  const { metadata } = opts.provider;
+
+  if (!opts.revocation) {
+    return metadata.token_endpoint_auth_methods_supported;
+  }
+
+  return (
+    metadata.revocation_endpoint_auth_methods_supported ??
+    metadata.token_endpoint_auth_methods_supported
+  );
+}
+
+/** URN assertion types advertised by a method list, plus RFC 7523 when JWT methods are present. */
+function supportedAssertionTypes(
+  methods: readonly string[] | undefined
+): string[] {
+  if (!methods) {
+    return [];
+  }
+
+  const types = methods.filter((method) => method.startsWith("urn:"));
+
+  if (
+    (methods.includes("private_key_jwt") ||
+      methods.includes("client_secret_jwt")) &&
+    !types.includes(RFC7523_JWT_BEARER)
+  ) {
+    types.push(RFC7523_JWT_BEARER);
+  }
+
+  return types;
+}
+
+/** Resolves a static or dynamic client secret and rejects an empty result. */
+async function resolveClientSecret(
+  client: Exclude<OauthClient, { getClientAssertion: () => unknown }>
+): Promise<string> {
+  const clientSecret =
+    "getClientSecret" in client
+      ? await client.getClientSecret()
+      : client.clientSecret;
+
+  if (clientSecret.length === 0) {
+    throw new Error("The OAuth client secret is empty.");
+  }
+
+  return clientSecret;
 }
 
 /** Encodes OAuth client credentials using form encoding before Basic auth. */

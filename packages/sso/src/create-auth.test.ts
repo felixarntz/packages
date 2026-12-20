@@ -223,6 +223,44 @@ describe("createAuth", () => {
     await expect(plain.getSession()).rejects.toThrow("secure code flow");
   });
 
+  it("accepts a dynamic client secret and rejects an assertion the provider does not advertise", async () => {
+    const dynamicSecret = createAuth(() => ({
+      callbackPath,
+      client: {
+        clientId,
+        getClientSecret: () => Promise.resolve("dynamic-secret"),
+      },
+      getCookieStore: () => Promise.resolve(memoryJar()),
+      provider: createVercelProvider(),
+      sessionPassword: password,
+      trustedOrigins: [origin],
+    }));
+    await expect(dynamicSecret.getSession()).resolves.toBeUndefined();
+
+    const source = createVercelProvider();
+    const secretOnly = createAuth(() => ({
+      callbackPath,
+      client: {
+        clientId,
+        getClientAssertion: () => "signed-jwt",
+      },
+      getCookieStore: () => Promise.resolve(memoryJar()),
+      provider: {
+        ...source,
+        metadata: {
+          ...source.metadata,
+          // biome-ignore lint/style/useNamingConvention: OAuth protocol field name
+          token_endpoint_auth_methods_supported: ["client_secret_post"],
+        },
+      },
+      sessionPassword: password,
+      trustedOrigins: [origin],
+    }));
+    await expect(secretOnly.getSession()).rejects.toThrow(
+      "client assertion authentication"
+    );
+  });
+
   it("signs in, refreshes a near-expiry token, and signs out", async () => {
     const { auth, events, jar } = createTestAuth();
     let tokenCalls = 0;

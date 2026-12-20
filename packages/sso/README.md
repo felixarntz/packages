@@ -12,14 +12,24 @@ npm i @felixarntz/sso
 
 `createAuth` takes a function that returns the provider, client, cookie store, and session password. Resolve secrets inside that function so a missing environment variable fails on use.
 
-Here's a basic example for using Vercel SSO in Next.js:
+Resolve secrets inside the function passed to `createAuth`, so a missing variable fails on use. Alternatively, pass a callback function for when secrets aren't statically defined in a variable, but resolved dynamically at runtime.
+
+Its `getCookieStore` must return an iron-session `CookieStore`. The Next.js `cookies()` function satisfies that type. The `@felixarntz/sso` package itself does not import Next.js.
+
+Handler results use `{ ok: true }` or `{ ok: false, error }`. `error` is a string code. `isAuthErrorCode` and `getAuthErrorMessage` turn that code into fixed user-facing copy.
+
+### Configuration examples
+
+#### Using Google with client secret
+
+Here's a basic example for using Google SSO using client secret in Next.js:
 
 ```ts
-import "server-only";
+import "server-only"; // Optional.
 
 import { cookies } from "next/headers";
 import { cache } from "react";
-import { createAuth, createVercelProvider } from "@felixarntz/sso";
+import { createAuth, createGoogleProvider } from "@felixarntz/sso";
 
 function requireEnv(name: string): string {
   const value = process.env[name];
@@ -41,22 +51,61 @@ export const {
 } = createAuth(() => ({
   callbackPath: "/api/auth/callback",
   client: {
-    clientId: requireEnv("VERCEL_APP_CLIENT_ID"),
-    clientSecret: requireEnv("VERCEL_APP_CLIENT_SECRET"),
+    clientId: requireEnv("GOOGLE_APP_CLIENT_ID"),
+    clientSecret: requireEnv("GOOGLE_APP_CLIENT_SECRET"),
   },
   getCookieStore: cookies,
-  provider: createVercelProvider(), // Alternative: `createGoogleProvider()`
+  provider: createGoogleProvider(),
   requestCache: cache,
   sessionPassword: requireEnv("AUTH_SESSION_SECRET"),
   trustedOrigins: ["https://example.com"],
 }));
 ```
 
-`getCookieStore` must return an iron-session `CookieStore`. The Next.js `cookies()` function satisfies that type. The package does not import Next.js.
+#### Using Vercel with OIDC token
 
-Handler results use `{ ok: true }` or `{ ok: false, error }`. `error` is a string code. `isAuthErrorCode` and `getAuthErrorMessage` turn that code into fixed user-facing copy.
+Here's a basic example for using Vercel SSO using an OIDC token in Next.js:
 
-Resolve secrets inside the function passed to `createAuth`, so a missing variable fails on use. `cache` from `react` deduplicates session reads during one server render. `import "server-only"` keeps this module out of Client Components.
+```ts
+import "server-only"; // Optional.
+
+import { cookies } from "next/headers";
+import { cache } from "react";
+import { createAuth, createVercelProvider } from "@felixarntz/sso";
+import { getVercelOidcToken } from "@vercel/oidc";
+
+function requireEnv(name: string): string {
+  const value = process.env[name];
+
+  if (!value) {
+    throw new Error(`Missing required environment variable: ${name}`);
+  }
+
+  return value;
+}
+
+export const {
+  getAccessToken,
+  getCurrentUser,
+  handleAuthorize,
+  handleCallback,
+  handleRefresh,
+  handleSignOut,
+} = createAuth(() => ({
+  callbackPath: "/api/auth/callback",
+  client: {
+    clientAssertionType:
+      "urn:vercel:params:oauth:client-assertion-type:oidc-bearer",
+    clientId: requireEnv("VERCEL_APP_CLIENT_ID"),
+    getClientAssertion: () => getVercelOidcToken(),
+  },
+  getCookieStore: cookies,
+  provider: createVercelProvider(),
+  requestCache: cache,
+  sessionPassword: requireEnv("AUTH_SESSION_SECRET"),
+  trustedOrigins: ["https://example.com"],
+}));
+```
 
 ### Next.js route examples
 
@@ -114,7 +163,7 @@ export default async function Page({
   return (
     <form action="/api/auth/authorize" method="post">
       {errorCode ? <p role="alert">{getAuthErrorMessage(errorCode)}</p> : null}
-      <button type="submit">Sign in with Vercel</button>
+      <button type="submit">Sign in</button>
     </form>
   );
 }

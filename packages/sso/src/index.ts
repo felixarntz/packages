@@ -92,6 +92,7 @@ export {
 export type { SharedStore } from "./shared-store";
 export {
   exchangeAuthorizationCode,
+  type OauthClient,
   type OauthTokenSet,
   refreshAccessToken,
   revokeAccessToken,

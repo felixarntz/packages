@@ -36,6 +36,9 @@ import {
 import type { SharedStore } from "./shared-store";
 import {
   exchangeAuthorizationCode,
+  getClientAssertionType,
+  getClientSecretAuthMethod,
+  type OauthClient,
   refreshAccessToken,
   revokeAccessToken,
 } from "./token-endpoint";
@@ -64,7 +67,7 @@ const flowReadErrorCodeByUnsealReason = {
 export interface AuthConfig {
   /** Callback route path, without origin, query, or fragment. */
   callbackPath: string;
-  client: { clientId: string; clientSecret: string };
+  client: OauthClient;
   /** Read-only iron-session CookieStore supplied by the server application. */
   getCookieStore: () => Promise<CookieStore>;
   /** Receives secret-free operational events and must not throw. */
@@ -484,8 +487,7 @@ export function createAuth(resolveConfig: () => AuthConfig): Auth {
       }
 
       const tokenResult = await exchangeAuthorizationCode({
-        clientId: current.config.client.clientId,
-        clientSecret: current.config.client.clientSecret,
+        client: current.config.client,
         code,
         codeVerifier: flow.codeVerifier,
         provider: current.config.provider,
@@ -615,8 +617,7 @@ export function createAuth(resolveConfig: () => AuthConfig): Auth {
           password: current.config.sessionPassword,
           refresh: () =>
             refreshAccessToken({
-              clientId: current.config.client.clientId,
-              clientSecret: current.config.client.clientSecret,
+              client: current.config.client,
               provider: current.config.provider,
               refreshToken,
               requestTimeout: current.requestTimeout,
@@ -733,8 +734,7 @@ export function createAuth(resolveConfig: () => AuthConfig): Auth {
         try {
           await revokeAccessToken({
             accessToken: session.accessToken,
-            clientId: current.config.client.clientId,
-            clientSecret: current.config.client.clientSecret,
+            client: current.config.client,
             provider: current.config.provider,
             requestTimeout: current.requestTimeout,
           });
@@ -768,15 +768,7 @@ function createResponseHeaders(): Headers {
 
 /** Validates security-sensitive configuration before handling any request. */
 function validateConfig(config: AuthConfig): void {
-  const { metadata } = config.provider;
-
-  if (
-    !(
-      config.provider.id &&
-      config.client.clientId &&
-      config.client.clientSecret
-    )
-  ) {
+  if (!(config.provider.id && config.client.clientId)) {
     throw new Error("Provider and OAuth client identifiers are required.");
   }
 
@@ -787,7 +779,10 @@ function validateConfig(config: AuthConfig): void {
     sessionMaxAgeSeconds: config.sessionMaxAgeSeconds,
   });
   validateScopes(config.scopes ?? config.provider.defaultScopes);
-  validateProviderMetadata(metadata);
+  validateProviderMetadata({
+    client: config.client,
+    provider: config.provider,
+  });
   createOriginPolicy({ trustedOrigins: config.trustedOrigins });
 }
 
@@ -853,7 +848,11 @@ function validateScopes(scopes: readonly string[]): void {
 }
 
 /** Validates the provider capabilities and HTTPS endpoints used by the flow. */
-function validateProviderMetadata(metadata: OauthProvider["metadata"]): void {
+function validateProviderMetadata(opts: {
+  client: OauthClient;
+  provider: OauthProvider;
+}): void {
+  const { metadata } = opts.provider;
   const challengeMethods = metadata.code_challenge_methods_supported;
   /*
    * `code_challenge_methods_supported` is optional discovery metadata. When it
@@ -889,19 +888,16 @@ function validateProviderMetadata(metadata: OauthProvider["metadata"]): void {
     validateProviderEndpoint(endpoint);
   }
 
-  if (
-    metadata.token_endpoint_auth_methods_supported &&
-    !metadata.token_endpoint_auth_methods_supported.includes(
-      "client_secret_basic"
-    ) &&
-    !metadata.token_endpoint_auth_methods_supported.includes(
-      "client_secret_post"
-    )
-  ) {
-    throw new Error(
-      "The provider must support client-secret token authentication."
-    );
+  if ("getClientAssertion" in opts.client) {
+    getClientAssertionType({
+      clientAssertionType: opts.client.clientAssertionType,
+      provider: opts.provider,
+      revocation: false,
+    });
+    return;
   }
+
+  getClientSecretAuthMethod({ provider: opts.provider, revocation: false });
 }
 
 /** Requires provider endpoints to be valid absolute HTTPS URLs. */

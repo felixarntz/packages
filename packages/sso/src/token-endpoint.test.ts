@@ -41,8 +41,7 @@ describe("exchangeAuthorizationCode", () => {
     vi.stubGlobal("fetch", fetchMock);
 
     const result = await exchangeAuthorizationCode({
-      clientId: client.clientId,
-      clientSecret: client.clientSecret,
+      client,
       code: "auth-code",
       codeVerifier: "verifier",
       provider,
@@ -99,8 +98,7 @@ describe("exchangeAuthorizationCode", () => {
     };
 
     const result = await exchangeAuthorizationCode({
-      clientId: client.clientId,
-      clientSecret: client.clientSecret,
+      client,
       code: "auth-code",
       codeVerifier: "verifier",
       provider: postProvider,
@@ -126,8 +124,7 @@ describe("exchangeAuthorizationCode", () => {
       )
     );
     const invalidGrant = await exchangeAuthorizationCode({
-      clientId: client.clientId,
-      clientSecret: client.clientSecret,
+      client,
       code: "auth-code",
       codeVerifier: "verifier",
       provider,
@@ -141,8 +138,7 @@ describe("exchangeAuthorizationCode", () => {
 
     vi.stubGlobal("fetch", () => Promise.resolve(jsonResponse({})));
     const malformed = await exchangeAuthorizationCode({
-      clientId: client.clientId,
-      clientSecret: client.clientSecret,
+      client,
       code: "auth-code",
       codeVerifier: "verifier",
       provider,
@@ -160,8 +156,7 @@ describe("exchangeAuthorizationCode", () => {
       )
     );
     const timeout = await refreshAccessToken({
-      clientId: client.clientId,
-      clientSecret: client.clientSecret,
+      client,
       provider,
       refreshToken: "refresh",
       requestTimeout: 5,
@@ -180,8 +175,7 @@ describe("revokeAccessToken", () => {
     await expect(
       revokeAccessToken({
         accessToken: "access",
-        clientId: client.clientId,
-        clientSecret: client.clientSecret,
+        client,
         provider,
         requestTimeout: 5,
       })
@@ -193,11 +187,186 @@ describe("revokeAccessToken", () => {
     const withoutRevocation = { ...source, metadata };
     await revokeAccessToken({
       accessToken: "access",
-      clientId: client.clientId,
-      clientSecret: client.clientSecret,
+      client,
       provider: withoutRevocation,
       requestTimeout: 5,
     });
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("uses the revocation method list for a secret and an assertion", async () => {
+    const fetchMock = vi.fn<
+      (input: string, init?: RequestInit) => Promise<Response>
+    >(() => Promise.resolve(new Response(null, { status: 200 })));
+    vi.stubGlobal("fetch", fetchMock);
+    const source = createVercelProvider();
+    const providerWithRevocationMethods = {
+      ...source,
+      metadata: {
+        ...source.metadata,
+        // biome-ignore lint/style/useNamingConvention: OAuth protocol field name
+        revocation_endpoint_auth_methods_supported: ["client_secret_post"],
+      },
+    };
+
+    await revokeAccessToken({
+      accessToken: "access",
+      client: { clientId: "client-id", getClientSecret: () => "dynamic" },
+      provider: providerWithRevocationMethods,
+      requestTimeout: 5,
+    });
+
+    const secretInit = fetchMock.mock.calls[0]?.[1];
+    if (!secretInit) {
+      throw new Error("The revocation request was not sent.");
+    }
+    const secretBody = new URLSearchParams(String(secretInit.body));
+    expect(new Headers(secretInit.headers).get("authorization")).toBeNull();
+    expect(secretBody.get("client_secret")).toBe("dynamic");
+
+    const assertionProvider = {
+      ...source,
+      metadata: {
+        ...source.metadata,
+        // biome-ignore lint/style/useNamingConvention: OAuth protocol field name
+        revocation_endpoint_auth_methods_supported: ["private_key_jwt"],
+      },
+    };
+    await revokeAccessToken({
+      accessToken: "access",
+      client: {
+        clientId: "client-id",
+        getClientAssertion: () => Promise.resolve("signed-jwt"),
+      },
+      provider: assertionProvider,
+      requestTimeout: 5,
+    });
+
+    const assertionInit = fetchMock.mock.calls[1]?.[1];
+    if (!assertionInit) {
+      throw new Error("The assertion revocation request was not sent.");
+    }
+    const assertionBody = new URLSearchParams(String(assertionInit.body));
+    expect(assertionBody.get("client_assertion")).toBe("signed-jwt");
+    expect(assertionBody.get("client_assertion_type")).toBe(
+      "urn:ietf:params:oauth:client-assertion-type:jwt-bearer"
+    );
+    expect(assertionBody.get("client_secret")).toBeNull();
+  });
+});
+
+describe("client assertion", () => {
+  it("sends the RFC 7523 assertion type when only private_key_jwt is advertised", async () => {
+    const fetchMock = vi.fn<
+      (input: string, init?: RequestInit) => Promise<Response>
+    >(() =>
+      Promise.resolve(
+        jsonResponse({
+          // biome-ignore lint/style/useNamingConvention: OAuth protocol field name
+          access_token: "access",
+          // biome-ignore lint/style/useNamingConvention: OAuth protocol field name
+          expires_in: 60,
+          // biome-ignore lint/style/useNamingConvention: OAuth protocol field name
+          id_token: "id-token",
+        })
+      )
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const source = createVercelProvider();
+    const jwtProvider = {
+      ...source,
+      metadata: {
+        ...source.metadata,
+        // biome-ignore lint/style/useNamingConvention: OAuth protocol field name
+        token_endpoint_auth_methods_supported: ["private_key_jwt"],
+      },
+    };
+
+    const result = await exchangeAuthorizationCode({
+      client: {
+        clientId: "client-id",
+        getClientAssertion: () => "signed-jwt",
+      },
+      code: "auth-code",
+      codeVerifier: "verifier",
+      provider: jwtProvider,
+      redirectUri: "https://app.example/api/auth/callback",
+      requestTimeout: 5,
+    });
+
+    expect(result.ok).toBe(true);
+    const [, init] = fetchMock.mock.calls[0] ?? [];
+    if (!init) {
+      throw new Error("The token request was not sent.");
+    }
+    const body = new URLSearchParams(String(init.body));
+    expect(new Headers(init.headers).get("authorization")).toBeNull();
+    expect(body.get("client_id")).toBe("client-id");
+    expect(body.get("client_assertion")).toBe("signed-jwt");
+    expect(body.get("client_assertion_type")).toBe(
+      "urn:ietf:params:oauth:client-assertion-type:jwt-bearer"
+    );
+    expect(body.get("client_secret")).toBeNull();
+  });
+
+  it("requires an explicit assertion type when Vercel advertises more than one", async () => {
+    await expect(
+      exchangeAuthorizationCode({
+        client: {
+          clientId: "client-id",
+          getClientAssertion: () => "signed-jwt",
+        },
+        code: "auth-code",
+        codeVerifier: "verifier",
+        provider,
+        redirectUri: "https://app.example/api/auth/callback",
+        requestTimeout: 5,
+      })
+    ).rejects.toThrow("multiple client assertion types");
+
+    const fetchMock = vi.fn<
+      (input: string, init?: RequestInit) => Promise<Response>
+    >(() =>
+      Promise.resolve(
+        jsonResponse({
+          // biome-ignore lint/style/useNamingConvention: OAuth protocol field name
+          access_token: "access",
+          // biome-ignore lint/style/useNamingConvention: OAuth protocol field name
+          expires_in: 60,
+          // biome-ignore lint/style/useNamingConvention: OAuth protocol field name
+          id_token: "id-token",
+        })
+      )
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const result = await exchangeAuthorizationCode({
+      client: {
+        clientAssertionType:
+          "urn:vercel:params:oauth:client-assertion-type:oidc-bearer",
+        clientId: "client-id",
+        getClientAssertion: () => "signed-jwt",
+      },
+      code: "auth-code",
+      codeVerifier: "verifier",
+      provider,
+      redirectUri: "https://app.example/api/auth/callback",
+      requestTimeout: 5,
+    });
+    expect(result.ok).toBe(true);
+
+    await expect(
+      exchangeAuthorizationCode({
+        client: {
+          clientAssertionType: "urn:example:unsupported",
+          clientId: "client-id",
+          getClientAssertion: () => "signed-jwt",
+        },
+        code: "auth-code",
+        codeVerifier: "verifier",
+        provider,
+        redirectUri: "https://app.example/api/auth/callback",
+        requestTimeout: 5,
+      })
+    ).rejects.toThrow("does not support the client assertion type");
   });
 });
