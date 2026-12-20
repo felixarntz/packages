@@ -1,6 +1,6 @@
 {
   "name": "@felixarntz/sso",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "OAuth single sign-on with sealed session cookies, PKCE, and refresh coordination.",
   "homepage": "https://github.com/felixarntz/packages/blob/main/packages/sso/README.md",
   "bugs": {
