@@ -17,7 +17,9 @@ export interface CommitConstraints {
 
 export interface PullRequestConstraints {
   base?: string;
+  direction?: "asc" | "desc";
   head?: string;
+  sort?: "created" | "updated" | "popularity" | "long-running";
   state?: "open" | "closed" | "all";
 }
 

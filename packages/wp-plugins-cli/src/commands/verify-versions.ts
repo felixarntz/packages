@@ -102,11 +102,11 @@ const getPhpFileVersions = async (pluginPath: string) => {
 
   const constantName = `${hyphenCaseToConstantCase(pluginSlug)}_VERSION`;
   const constantRegexp = new RegExp(
-    `define\\(\\s*'${constantName}',\\s*'(?<version>.+?)'\\s*\\);`,
+    `define\\(\\s*'${escapeRegExp(constantName)}',\\s*'(?<version>.+?)'\\s*\\);`,
     "u"
   );
 
-  const phpFiles = await glob(path.join(pluginPath, "*.php"));
+  const phpFiles = await glob("*.php", { absolute: true, cwd: pluginPath });
   const constantVersionMatches = (
     await Promise.all(
       phpFiles.map(async (phpFile) => {
@@ -130,6 +130,11 @@ const getPhpFileVersions = async (pluginPath: string) => {
     headerVersion,
   };
 };
+
+const REGEX_META_CHARS = /[.*+?^${}()|[\]\\]/gu;
+
+const escapeRegExp = (str: string): string =>
+  str.replace(REGEX_META_CHARS, "\\$&");
 
 const hyphenCaseToConstantCase = (str: string): string =>
   str

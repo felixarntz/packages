@@ -144,6 +144,8 @@ export const handler = async (...handlerArgs: HandlerArgs): Promise<void> => {
     githubRepository,
   });
 
+  const oldestCommitTimestamp = getOldestCommitTimestamp(commits);
+
   logger.info("Amending commit entries with relevant pull requests...");
   const commitPrEntries = await runWithHeartbeat({
     action: async () =>
@@ -151,6 +153,7 @@ export const handler = async (...handlerArgs: HandlerArgs): Promise<void> => {
         commitEntries,
         githubRepository,
         octokit,
+        oldestCommitTimestamp,
       }),
     heartbeatMessage: "Still looking for pull requests...",
     intervalMs: 5000,
@@ -243,6 +246,38 @@ const add1SecondToIsoString = (isoString: string) => {
   return `${new Date(date.valueOf() + 1000).toISOString().slice(0, -5)}Z`;
 };
 
+const getReleasePublishedAtByTag = async (opts: {
+  githubRepository: GithubRepository;
+  octokit: Octokit;
+  tag: string;
+}): Promise<string | undefined> => {
+  const { githubRepository, octokit, tag } = opts;
+  let release: Awaited<ReturnType<Octokit["repos"]["getReleaseByTag"]>>;
+  try {
+    release = await octokit.repos.getReleaseByTag({
+      ...githubRepository,
+      tag,
+    });
+  } catch (error) {
+    if (
+      typeof error === "object" &&
+      error !== null &&
+      "status" in error &&
+      error.status === 404
+    ) {
+      return undefined;
+    }
+    throw error;
+  }
+  if (!release.data) {
+    throw new Error(`No release found for tag ${tag}`);
+  }
+  if (!release.data.published_at) {
+    throw new Error(`Release for tag ${tag} has no published date`);
+  }
+  return release.data.published_at;
+};
+
 const findTagConstraints = async (opts: {
   constraints: CommitConstraints;
   githubRepository: GithubRepository;
@@ -260,21 +295,20 @@ const findTagConstraints = async (opts: {
         constraints.sha = t.commit.sha;
         continue;
       }
-      if (constraints.sha) {
-        // biome-ignore lint/performance/noAwaitInLoops: the next tag's release date depends on finding the requested tag first
-        const release = await octokit.repos.getReleaseByTag({
-          ...githubRepository,
-          tag: t.name,
-        });
-        if (!release.data) {
-          throw new Error(`No release found for tag ${t.name}`);
-        }
-        if (!release.data.published_at) {
-          throw new Error(`Release for tag ${t.name} has no published date`);
-        }
-        constraints.since = add1SecondToIsoString(release.data.published_at);
-        break;
+      if (!constraints.sha) {
+        continue;
       }
+      // biome-ignore lint/performance/noAwaitInLoops: the next tag's release date depends on finding the requested tag first
+      const publishedAt = await getReleasePublishedAtByTag({
+        githubRepository,
+        octokit,
+        tag: t.name,
+      });
+      if (!publishedAt) {
+        continue;
+      }
+      constraints.since = add1SecondToIsoString(publishedAt);
+      break;
     }
 
     if (constraints.sha && constraints.since) {
@@ -500,12 +534,32 @@ const applyPullRequestToEntries = async (opts: {
   });
 };
 
+const getOldestCommitTimestamp = (commits: Commit[]): number | undefined => {
+  let oldest: number | undefined;
+  for (const commit of commits) {
+    const dateStr = commit.commit.committer?.date ?? commit.commit.author?.date;
+    if (!dateStr) {
+      continue;
+    }
+    const timestamp = Date.parse(dateStr);
+    if (Number.isNaN(timestamp)) {
+      continue;
+    }
+    if (oldest === undefined || timestamp < oldest) {
+      oldest = timestamp;
+    }
+  }
+  return oldest;
+};
+
 const amendCommitEntriesWithPullRequests = async (opts: {
   commitEntries: ChangelogEntry[];
   githubRepository: GithubRepository;
   octokit: Octokit;
+  oldestCommitTimestamp?: number;
 }) => {
-  const { commitEntries, githubRepository, octokit } = opts;
+  const { commitEntries, githubRepository, octokit, oldestCommitTimestamp } =
+    opts;
   const commitShaLookup: IndexLookup = commitEntries.reduce(
     (lookup: IndexLookup, entry, index) => {
       if (entry.references[0].type !== "commit") {
@@ -523,6 +577,8 @@ const amendCommitEntriesWithPullRequests = async (opts: {
   const prsGenerator = getPaginatedPullRequests({
     constraints: {
       base: "main",
+      direction: "desc",
+      sort: "updated",
       state: "closed",
     },
     octokit,
@@ -540,8 +596,14 @@ const amendCommitEntriesWithPullRequests = async (opts: {
       });
     }
 
-    // TODO: Stop the generator only if the last PR is older than the oldest commit.
-    await prsGenerator.return();
+    const lastPr = prs.at(-1);
+    if (
+      oldestCommitTimestamp !== undefined &&
+      lastPr &&
+      Date.parse(lastPr.updated_at) < oldestCommitTimestamp
+    ) {
+      await prsGenerator.return();
+    }
   }
 
   const amendedEntries: ChangelogEntry[] = entriesWithPrs.filter(
