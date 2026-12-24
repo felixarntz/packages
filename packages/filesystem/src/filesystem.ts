@@ -337,6 +337,7 @@ export class Filesystem extends Blobstore {
       return;
     }
     const data = await collectStream({
+      abortSignal: options.abortSignal,
       data: options.data,
       filePath: options.filePath,
       maxFileBytes: this.#maxFileBytes,
@@ -363,6 +364,7 @@ function resolveMaxFileBytes(options: {
 }
 
 async function collectStream(options: {
+  abortSignal?: AbortSignal;
   data: ReadableStream<Uint8Array>;
   filePath: string;
   maxFileBytes: number;
@@ -370,8 +372,15 @@ async function collectStream(options: {
   const reader = options.data.getReader();
   const chunks: Uint8Array[] = [];
   let total = 0;
+  const onAbort = (): void => {
+    reader.cancel(options.abortSignal?.reason).catch(() => undefined);
+  };
+  options.abortSignal?.addEventListener("abort", onAbort, { once: true });
+
   const readNext = async (): Promise<void> => {
+    options.abortSignal?.throwIfAborted();
     const { done, value } = await reader.read();
+    options.abortSignal?.throwIfAborted();
     if (done) {
       return;
     }
@@ -386,7 +395,24 @@ async function collectStream(options: {
     chunks.push(value);
     await readNext();
   };
-  await readNext();
+
+  try {
+    await readNext();
+  } catch (error) {
+    try {
+      await reader.cancel(error);
+    } catch {
+      /*
+       * Best-effort cancellation so an already-errored or closed stream
+       * does not mask the original failure.
+       */
+    }
+    throw error;
+  } finally {
+    options.abortSignal?.removeEventListener("abort", onAbort);
+    reader.releaseLock();
+  }
+
   const data = new Uint8Array(total);
   let offset = 0;
   for (const chunk of chunks) {

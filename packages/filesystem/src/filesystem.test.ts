@@ -205,8 +205,9 @@ describe("Filesystem", () => {
     expect(streamed).toBe(1);
   });
 
-  it("rejects a polyfilled write that exceeds maxFileBytes", async () => {
+  it("rejects a polyfilled write that exceeds maxFileBytes and cancels and unlocks the stream", async () => {
     let writes = 0;
+    let cancelled = false;
     const store = filesystem({
       adapter: baseAdapter({
         writeFile: () => {
@@ -217,18 +218,59 @@ describe("Filesystem", () => {
       maxFileBytes: 2,
     });
 
+    const stream = new ReadableStream<Uint8Array>({
+      cancel() {
+        cancelled = true;
+      },
+      start(controller) {
+        controller.enqueue(textEncoder.encode("abcd"));
+      },
+    });
+
     await expect(
       store.writeFileStream({
-        data: new ReadableStream({
-          start(controller) {
-            controller.enqueue(textEncoder.encode("abcd"));
-            controller.close();
-          },
-        }),
+        data: stream,
         filePath: "a.txt",
       })
     ).rejects.toBeInstanceOf(FileTooLargeError);
     expect(writes).toBe(0);
+    expect(cancelled).toBe(true);
+    expect(stream.locked).toBe(false);
+  });
+
+  it("aborts a polyfilled writeFileStream while reading and unlocks the stream", async () => {
+    let writes = 0;
+    let cancelled = false;
+    const store = filesystem({
+      adapter: baseAdapter({
+        writeFile: () => {
+          writes += 1;
+          return Promise.resolve();
+        },
+      }),
+    });
+
+    const abortController = new AbortController();
+    const stream = new ReadableStream<Uint8Array>({
+      cancel() {
+        cancelled = true;
+      },
+      pull() {
+        return new Promise(() => undefined);
+      },
+    });
+
+    const pending = store.writeFileStream({
+      abortSignal: abortController.signal,
+      data: stream,
+      filePath: "a.txt",
+    });
+    abortController.abort(new Error("aborted write"));
+
+    await expect(pending).rejects.toThrow("aborted write");
+    expect(writes).toBe(0);
+    expect(cancelled).toBe(true);
+    expect(stream.locked).toBe(false);
   });
 
   it("exposes the directory errors", () => {
