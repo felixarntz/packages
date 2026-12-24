@@ -7,7 +7,12 @@ import {
   type Option,
   type OptionsInput,
 } from "@felixarntz/cli-utils";
-import { readImageFile, sharp, writeImageFile } from "../util/images";
+import {
+  buildOutputFileBase,
+  readImageFile,
+  sharp,
+  writeImageFile,
+} from "../util/images";
 
 export const name = "optimize";
 export const description = "Optimizes an image for web delivery.";
@@ -88,12 +93,9 @@ export const handler = async (...handlerArgs: HandlerArgs): Promise<void> => {
 
   const optimizedBuffer = await sharpInstance.toBuffer();
 
-  let fileBase = output;
-  if (!fileBase) {
-    const inputPathParts = inputImagePath.split(".");
-    inputPathParts.pop();
-    fileBase = `${inputPathParts.join(".")}-optimized`;
-  }
+  const fileBase =
+    output ||
+    buildOutputFileBase({ inputPath: inputImagePath, suffix: "optimized" });
   const filePath = await writeImageFile({
     buffer: optimizedBuffer,
     ext,

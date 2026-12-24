@@ -30,6 +30,21 @@ describe("base64ToBuffer", () => {
 
     vi.restoreAllMocks();
   });
+
+  it("rejects invalid base64 characters, length, and padding", () => {
+    expect(() => base64ToBuffer("not!valid@base64")).toThrow(
+      "Invalid base64 input"
+    );
+    expect(() => base64ToBuffer("abc")).toThrow("Invalid base64 input");
+    expect(() => base64ToBuffer("ab=c")).toThrow("Invalid base64 input");
+  });
+
+  it("accepts line-wrapped valid base64", () => {
+    const encoded = Buffer.from("hello world").toString("base64");
+    const wrapped = `${encoded.slice(0, 4)}\r\n${encoded.slice(4)}`;
+
+    expect(base64ToBuffer(wrapped).toString("utf8")).toBe("hello world");
+  });
 });
 
 describe("bufferToBase64", () => {

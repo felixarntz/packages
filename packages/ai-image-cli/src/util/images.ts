@@ -1,3 +1,4 @@
+import path from "node:path";
 import {
   logger,
   normalizeAbsolutePath,
@@ -19,6 +20,18 @@ interface ImageOutputData {
   fileBase: string;
   index?: number;
   mime?: string;
+}
+
+/**
+ * Builds a default output filename prefix by stripping only the basename's
+ * extension and appending `-${suffix}`.
+ */
+export function buildOutputFileBase(opts: {
+  inputPath: string;
+  suffix: string;
+}): string {
+  const { dir, name } = path.parse(opts.inputPath);
+  return path.join(dir, `${name}-${opts.suffix}`);
 }
 
 /**

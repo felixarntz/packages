@@ -10,12 +10,30 @@ import sharpLib from "sharp";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
+  buildOutputFileBase,
   ensureCorrectOrientation,
   type ImageData,
   readImageFile,
   sharp,
   writeImageFile,
 } from "./images";
+
+describe("buildOutputFileBase", () => {
+  it("strips only the basename extension and preserves dots in parent directories", () => {
+    expect(
+      buildOutputFileBase({ inputPath: "/foo.d/pic", suffix: "cropped" })
+    ).toBe(path.join("/foo.d", "pic-cropped"));
+    expect(
+      buildOutputFileBase({ inputPath: "/foo/bar.png", suffix: "optimized" })
+    ).toBe(path.join("/foo", "bar-optimized"));
+    expect(
+      buildOutputFileBase({
+        inputPath: "/foo.d/bar.v2.png",
+        suffix: "upscaled",
+      })
+    ).toBe(path.join("/foo.d", "bar.v2-upscaled"));
+  });
+});
 
 vi.mock("@felixarntz/cli-utils", async () => {
   const actual = await vi.importActual<typeof import("@felixarntz/cli-utils")>(

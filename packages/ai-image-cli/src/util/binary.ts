@@ -1,5 +1,8 @@
 import { fileTypeFromBuffer } from "file-type";
 
+const BASE64_REGEX =
+  /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/u;
+
 /**
  * Converts a base64-encoded string to a Buffer.
  *
@@ -8,8 +11,13 @@ import { fileTypeFromBuffer } from "file-type";
  * @throws Error if decoding fails.
  */
 export function base64ToBuffer(base64Data: string): Buffer {
+  const normalized = base64Data.replace(/[\r\n]/gu, "");
+  if (!BASE64_REGEX.test(normalized)) {
+    throw new Error("Failed to convert base64 to Buffer: Invalid base64 input");
+  }
+
   try {
-    return Buffer.from(base64Data, "base64");
+    return Buffer.from(normalized, "base64");
   } catch (error) {
     throw new Error(
       `Failed to convert base64 to Buffer: ${(error as Error).message}`,

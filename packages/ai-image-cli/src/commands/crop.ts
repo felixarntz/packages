@@ -12,6 +12,7 @@ import { generateText, type ModelMessage, Output } from "ai";
 import { z } from "zod";
 import { logCost, logTokenUsage } from "../util/ai-usage";
 import {
+  buildOutputFileBase,
   ensureCorrectOrientation,
   readImageFile,
   sharp,
@@ -188,12 +189,9 @@ Return only the pixel offset value.`;
     .extract({ height: cropHeight, left, top, width: cropWidth })
     .toBuffer();
 
-  let fileBase = output;
-  if (!fileBase) {
-    const inputPathParts = inputImagePath.split(".");
-    inputPathParts.pop();
-    fileBase = `${inputPathParts.join(".")}-cropped`;
-  }
+  const fileBase =
+    output ||
+    buildOutputFileBase({ inputPath: inputImagePath, suffix: "cropped" });
   const filePath = await writeImageFile({
     buffer: croppedBuffer,
     ext: inputImage.ext,

@@ -12,6 +12,7 @@ import { generateText, type ModelMessage } from "ai";
 import { logCost, logTokenUsage } from "../util/ai-usage";
 import { base64ToBuffer, uint8ArrayToBuffer } from "../util/binary";
 import {
+  buildOutputFileBase,
   ensureCorrectOrientation,
   readImageFile,
   sharp,
@@ -140,12 +141,9 @@ export const handler = async (...handlerArgs: HandlerArgs): Promise<void> => {
 
   logger.info("Saving upscaled image...");
 
-  let fileBase = output;
-  if (!fileBase) {
-    const inputPathParts = inputImagePath.split(".");
-    inputPathParts.pop();
-    fileBase = `${inputPathParts.join(".")}-upscaled`;
-  }
+  const fileBase =
+    output ||
+    buildOutputFileBase({ inputPath: inputImagePath, suffix: "upscaled" });
 
   let buffer: Buffer<ArrayBufferLike>;
   if (image.base64) {
