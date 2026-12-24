@@ -75,6 +75,7 @@ export const handler = async (...handlerArgs: HandlerArgs): Promise<void> => {
   const status = await gitInstance.raw([
     "status",
     "--porcelain",
+    "--",
     readmeFilePath,
   ]);
   if (status.trim() !== "") {
@@ -92,8 +93,11 @@ export const handler = async (...handlerArgs: HandlerArgs): Promise<void> => {
     filePath: readmeFilePath,
   });
 
-  await gitInstance.add(readmeFilePath);
-  await gitInstance.commit(`Bump tested WordPress version to ${version}.`);
+  await gitInstance.add(["--", readmeFilePath]);
+  await gitInstance.commit(`Bump tested WordPress version to ${version}.`, [
+    "--",
+    readmeFilePath,
+  ]);
   await gitInstance.push();
 
   logger.success(
