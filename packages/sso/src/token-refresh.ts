@@ -74,34 +74,51 @@ export async function refreshWithSharedStore(opts: {
     });
   }
 
-  const racedResult = await readSharedResult({
-    key: resultKey,
-    password: opts.password,
-    store: opts.store,
-  });
+  let publishedResult = false;
 
-  if (racedResult) {
-    return racedResult;
-  }
+  try {
+    const racedResult = await readSharedResult({
+      key: resultKey,
+      password: opts.password,
+      store: opts.store,
+    });
 
-  const result = mapTokenResult(await opts.refresh());
+    if (racedResult) {
+      publishedResult = true;
+      return racedResult;
+    }
 
-  if (result.ok || result.error === "invalid_grant") {
-    try {
-      await writeSharedResult({
-        key: resultKey,
-        password: opts.password,
-        result,
-        store: opts.store,
-      });
-    } catch {
-      if (!result.ok) {
-        return result;
+    const result = mapTokenResult(await opts.refresh());
+
+    if (result.ok || result.error === "invalid_grant") {
+      try {
+        await writeSharedResult({
+          key: resultKey,
+          password: opts.password,
+          result,
+          store: opts.store,
+        });
+        publishedResult = true;
+      } catch {
+        if (!result.ok) {
+          return result;
+        }
+      }
+    }
+
+    return result;
+  } finally {
+    if (!publishedResult && opts.store.delete) {
+      try {
+        await opts.store.delete({ key: lockKey });
+      } catch {
+        /*
+         * Lock release is best-effort so cleanup failures never mask the
+         * refresh result or error; the lock TTL remains the fallback.
+         */
       }
     }
   }
-
-  return result;
 }
 
 /** Reads and authenticates a shared refresh result, if another request stored one. */

@@ -7,6 +7,8 @@
  * requested key is absent or expired.
  */
 export interface SharedStore {
+  /** Deletes a key if present. A missing or expired key resolves. */
+  delete?: (opts: { key: string }) => Promise<void>;
   /** Resolves to `undefined` when the key is absent or has expired. */
   get: (opts: { key: string }) => Promise<string | undefined>;
   /** Writes a value that expires after `ttlSeconds`. */

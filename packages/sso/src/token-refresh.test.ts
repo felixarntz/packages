@@ -8,6 +8,10 @@ function memoryStore(): SharedStore {
   const data = new Map<string, string>();
 
   return {
+    delete: ({ key }) => {
+      data.delete(key);
+      return Promise.resolve();
+    },
     get: ({ key }) => Promise.resolve(data.get(key)),
     set: ({ key, value }) => {
       data.set(key, value);
@@ -142,5 +146,95 @@ describe("refreshWithSharedStore", () => {
       ok: false,
     });
     expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it("releases the lock on provider_timeout and provider_error so the next attempt can retry immediately", async () => {
+    const store = memoryStore();
+    const refresh = vi
+      .fn()
+      .mockResolvedValueOnce({
+        failure: { error: "timeout" as const },
+        ok: false as const,
+      })
+      .mockResolvedValueOnce({
+        failure: { error: "provider_error" as const },
+        ok: false as const,
+      })
+      .mockResolvedValueOnce(success);
+
+    await expect(
+      refreshWithSharedStore({
+        password,
+        refresh,
+        refreshToken: "refresh",
+        store,
+      })
+    ).resolves.toEqual({ error: "provider_timeout", ok: false });
+
+    await expect(
+      refreshWithSharedStore({
+        password,
+        refresh,
+        refreshToken: "refresh",
+        store,
+      })
+    ).resolves.toEqual({ error: "provider_error", ok: false });
+
+    await expect(
+      refreshWithSharedStore({
+        password,
+        refresh,
+        refreshToken: "refresh",
+        store,
+      })
+    ).resolves.toEqual(success);
+    expect(refresh).toHaveBeenCalledTimes(3);
+  });
+
+  it("releases the lock when refresh() throws and still works when store.delete is omitted", async () => {
+    const store = memoryStore();
+    const refresh = vi
+      .fn()
+      .mockRejectedValueOnce(new Error("boom"))
+      .mockResolvedValueOnce(success);
+
+    await expect(
+      refreshWithSharedStore({
+        password,
+        refresh,
+        refreshToken: "refresh",
+        store,
+      })
+    ).rejects.toThrow("boom");
+
+    await expect(
+      refreshWithSharedStore({
+        password,
+        refresh,
+        refreshToken: "refresh",
+        store,
+      })
+    ).resolves.toEqual(success);
+    expect(refresh).toHaveBeenCalledTimes(2);
+
+    const storeWithoutDelete: SharedStore = {
+      get: store.get,
+      set: store.set,
+      setIfAbsent: store.setIfAbsent,
+    };
+    const failingRefresh = vi.fn(() =>
+      Promise.resolve({
+        failure: { error: "timeout" as const },
+        ok: false as const,
+      })
+    );
+    await expect(
+      refreshWithSharedStore({
+        password,
+        refresh: failingRefresh,
+        refreshToken: "other-refresh",
+        store: storeWithoutDelete,
+      })
+    ).resolves.toEqual({ error: "provider_timeout", ok: false });
   });
 });
