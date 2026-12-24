@@ -1,5 +1,12 @@
 # @felixarntz/sso
 
+## 0.2.1
+
+### Patch Changes
+
+- 7409aeb: fix(sso): release refresh token lock upon errors
+- 78383fc: fix(sso): revoke both access token and refresh token if the SSO provider requires doing it manually
+
 ## 0.2.0
 
 ### Minor Changes
