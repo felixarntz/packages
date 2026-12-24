@@ -7,6 +7,13 @@ export const promptMissingOption = async (opts: {
 }): Promise<string | boolean> => {
   const { inputValue, option } = opts;
   if (inputValue !== undefined) {
+    if (
+      option.required &&
+      typeof inputValue === "string" &&
+      inputValue.trim() === ""
+    ) {
+      throw new Error(`Missing required option: --${option.name}`);
+    }
     return inputValue;
   }
 

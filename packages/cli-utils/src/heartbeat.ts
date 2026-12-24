@@ -8,7 +8,7 @@ import { logger } from "./logger";
  * @param opts.intervalMs - The interval in milliseconds between heartbeat messages. Defaults to 5000 ms.
  * @returns A promise that resolves with the result of the action.
  */
-export function runWithHeartbeat<T>(opts: {
+export async function runWithHeartbeat<T>(opts: {
   action: () => Promise<T>;
   heartbeatMessage?: string;
   intervalMs?: number;
@@ -21,8 +21,11 @@ export function runWithHeartbeat<T>(opts: {
   const intervalId = setInterval(() => {
     logger.info(heartbeatMessage);
   }, intervalMs);
+  intervalId.unref();
 
-  return action().finally(() => {
+  try {
+    return await action();
+  } finally {
     clearInterval(intervalId);
-  });
+  }
 }

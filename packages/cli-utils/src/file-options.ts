@@ -21,7 +21,7 @@ export const parseFileOptions = async (opts: {
       completeOptionsInput[valueKey] = await readTextFile({
         filePath: absolutePath,
       });
-      delete optionsInput[fileKey];
+      delete completeOptionsInput[fileKey];
     })
   );
 
@@ -48,12 +48,19 @@ export const parseAndValidateFileOptions = async (opts: {
       continue;
     }
 
-    if (completeOptionsInput[option.name] === undefined) {
+    const value = completeOptionsInput[option.name];
+    if (value === undefined) {
       if (option.defaults !== undefined) {
         completeOptionsInput[option.name] = option.defaults;
       } else if (option.required) {
         throw new Error(`Missing required option: --${option.name}`);
       }
+    } else if (
+      option.required &&
+      typeof value === "string" &&
+      value.trim() === ""
+    ) {
+      throw new Error(`Missing required option: --${option.name}`);
     }
   }
 

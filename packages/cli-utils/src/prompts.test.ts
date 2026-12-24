@@ -111,4 +111,37 @@ describe("promptMissingOptions", () => {
 
     expect(text).not.toHaveBeenCalled();
   });
+
+  it("rejects a pre-supplied empty or whitespace string for a required option", async () => {
+    await expect(
+      promptMissingOptions({
+        options: [aspectRatioOption],
+        optionsInput: { aspectRatio: "" },
+      })
+    ).rejects.toThrow("Missing required option: --aspectRatio");
+
+    await expect(
+      promptMissingOptions({
+        options: [aspectRatioOption],
+        optionsInput: { aspectRatio: "   " },
+      })
+    ).rejects.toThrow("Missing required option: --aspectRatio");
+
+    expect(text).not.toHaveBeenCalled();
+  });
+
+  it("allows a pre-supplied empty string for an optional option", async () => {
+    const result = await promptMissingOptions({
+      options: [
+        {
+          description: "Optional note",
+          name: "note",
+        },
+      ],
+      optionsInput: { note: "" },
+    });
+
+    expect(text).not.toHaveBeenCalled();
+    expect(result["note"]).toBe("");
+  });
 });

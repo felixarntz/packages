@@ -84,18 +84,16 @@ export async function writeTextFile(opts: {
     await ensureDirectory(dirPath);
   }
 
-  // If overwrite is false, check if file exists.
-  if (!overwrite) {
-    const exists = await fileExists(filePath);
-    if (exists) {
-      throw new Error(`File already exists: ${filePath}`);
-    }
-  }
-
   try {
     // Write the file.
-    await fs.writeFile(filePath, content, { encoding });
+    await fs.writeFile(filePath, content, {
+      encoding,
+      flag: overwrite ? "w" : "wx",
+    });
   } catch (error) {
+    if (!overwrite && (error as NodeJS.ErrnoException).code === "EEXIST") {
+      throw new Error(`File already exists: ${filePath}`, { cause: error });
+    }
     throw new Error(`Failed to write file: ${filePath}`, { cause: error });
   }
 }
@@ -140,18 +138,15 @@ export async function writeBinaryFile(opts: {
     await ensureDirectory(dirPath);
   }
 
-  // If overwrite is false, check if file exists.
-  if (!overwrite) {
-    const exists = await fileExists(filePath);
-    if (exists) {
-      throw new Error(`File already exists: ${filePath}`);
-    }
-  }
-
   try {
     // Write the file.
-    await fs.writeFile(filePath, content);
+    await fs.writeFile(filePath, content, {
+      flag: overwrite ? "w" : "wx",
+    });
   } catch (error) {
+    if (!overwrite && (error as NodeJS.ErrnoException).code === "EEXIST") {
+      throw new Error(`File already exists: ${filePath}`, { cause: error });
+    }
     throw new Error(`Failed to write file: ${filePath}`, { cause: error });
   }
 }
