@@ -73,6 +73,7 @@ export { type AuthUser, verifyIdToken } from "./id-token";
 export type {
   OauthProvider,
   OpenIdProviderMetadata,
+  RevocationPolicy,
 } from "./openid-configuration";
 export { createGoogleProvider } from "./providers/google";
 export { createVercelProvider } from "./providers/vercel";
@@ -96,7 +97,9 @@ export {
   type OauthTokenSet,
   refreshAccessToken,
   revokeAccessToken,
+  revokeToken,
   type TokenEndpointError,
   type TokenEndpointResult,
+  type TokenTypeHint,
 } from "./token-endpoint";
 export { refreshWithSharedStore } from "./token-refresh";

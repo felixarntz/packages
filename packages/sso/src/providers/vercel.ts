@@ -15,5 +15,6 @@ export function createVercelProvider(): OauthProvider {
     defaultScopes: vercelOpenId.defaultScopes,
     id: vercelOpenId.id,
     metadata: vercelOpenId.metadata,
+    revocationPolicy: "cascade",
   };
 }

@@ -21,5 +21,6 @@ describe("createGoogleProvider", () => {
     expect(provider.metadata.code_challenge_methods_supported).toContain(
       "S256"
     );
+    expect(provider.revocationPolicy).toBe("cascade");
   });
 });

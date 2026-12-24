@@ -16,5 +16,6 @@ export function createGoogleProvider(): OauthProvider {
     defaultScopes: googleOpenId.defaultScopes,
     id: googleOpenId.id,
     metadata: googleOpenId.metadata,
+    revocationPolicy: "cascade",
   };
 }

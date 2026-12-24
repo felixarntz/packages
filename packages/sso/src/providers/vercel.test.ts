@@ -17,5 +17,6 @@ describe("createVercelProvider", () => {
     expect(provider.metadata.code_challenge_methods_supported).toEqual([
       "S256",
     ]);
+    expect(provider.revocationPolicy).toBe("cascade");
   });
 });

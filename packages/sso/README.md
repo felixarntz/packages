@@ -195,7 +195,7 @@ export async function GET(request: Request): Promise<Response> {
 
 #### Sign-out route
 
-`app/api/auth/signout/route.ts` revokes the access token when the provider has a revocation endpoint, then clears the session cookie. The local cookie is cleared even when revocation fails.
+`app/api/auth/signout/route.ts` revokes the token when the provider has a revocation endpoint, then clears the session cookie. The local cookie is cleared even when revocation fails.
 
 ```ts
 import { NextResponse } from "next/server";

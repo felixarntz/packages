@@ -141,6 +141,7 @@ async function idToken(nonce: string): Promise<string> {
 
 function createTestAuth(opts?: {
   events?: AuthEvent[];
+  provider?: AuthConfig["provider"];
   scopes?: readonly string[];
   sessionPassword?: string | Readonly<Record<number, string>>;
   trustedOrigins?: readonly string[];
@@ -155,7 +156,7 @@ function createTestAuth(opts?: {
       onEvent: (event: AuthEvent) => {
         events.push(event);
       },
-      provider: createVercelProvider(),
+      provider: opts?.provider ?? createVercelProvider(),
       sessionPassword: opts?.sessionPassword ?? password,
       trustedOrigins: opts?.trustedOrigins ?? [origin],
     };
@@ -639,5 +640,229 @@ describe("createAuth", () => {
     });
     expect(untrusted).toMatchObject({ error: "invalid_origin", ok: false });
     expect(events.some((event) => event.type === "callback_failed")).toBe(true);
+  });
+
+  it("revokes only the access token for cascade providers and both tokens for token-policy providers", async () => {
+    const vercelProvider = createVercelProvider();
+    const tokenPolicyProvider = {
+      ...vercelProvider,
+      revocationPolicy: "token" as const,
+    };
+
+    const cascadeRun = createTestAuth({ provider: vercelProvider });
+    const cascadeFetch = installFetch({
+      tokenBody: () => ({
+        // biome-ignore lint/style/useNamingConvention: OAuth protocol field name
+        access_token: "access-cascade",
+        // biome-ignore lint/style/useNamingConvention: OAuth protocol field name
+        expires_in: 3600,
+        // biome-ignore lint/style/useNamingConvention: OAuth protocol field name
+        id_token: "placeholder",
+        // biome-ignore lint/style/useNamingConvention: OAuth protocol field name
+        refresh_token: "refresh-cascade",
+      }),
+    });
+
+    const cascadeAuth = await cascadeRun.auth.handleAuthorize({
+      request: request({
+        jar: cascadeRun.jar,
+        method: "POST",
+        originHeader: origin,
+        url: `${origin}/api/auth/authorize`,
+      }),
+    });
+    if (!cascadeAuth.ok) {
+      throw new Error("Authorization did not start.");
+    }
+    absorbCookies({ headers: cascadeAuth.headers, jar: cascadeRun.jar });
+    const cascadeFlow = await readFlowCookie({
+      callbackPath,
+      cookieJar: cascadeRun.jar,
+      onUnsealError: () => undefined,
+      password,
+      secureCookies: true,
+    });
+    if (!cascadeFlow) {
+      throw new Error("Flow cookie was not written.");
+    }
+
+    const cascadeIdToken = await idToken(cascadeFlow.nonce);
+    cascadeFetch.mockImplementation((input, init) => {
+      const url = String(input);
+      if (url === vercelProvider.metadata.jwks_uri) {
+        return Promise.resolve(Response.json(jwks));
+      }
+      if (url === vercelProvider.metadata.token_endpoint) {
+        return Promise.resolve(
+          Response.json({
+            // biome-ignore lint/style/useNamingConvention: OAuth protocol field name
+            access_token: "access-cascade",
+            // biome-ignore lint/style/useNamingConvention: OAuth protocol field name
+            expires_in: 3600,
+            // biome-ignore lint/style/useNamingConvention: OAuth protocol field name
+            id_token: cascadeIdToken,
+            // biome-ignore lint/style/useNamingConvention: OAuth protocol field name
+            refresh_token: "refresh-cascade",
+          })
+        );
+      }
+      if (url === vercelProvider.metadata.revocation_endpoint) {
+        return Promise.resolve(new Response(null, { status: 200 }));
+      }
+      return Promise.reject(
+        new Error(`Unexpected fetch: ${url} (${String(init?.method)})`)
+      );
+    });
+
+    const cascadeCallback = await cascadeRun.auth.handleCallback({
+      request: request({
+        jar: cascadeRun.jar,
+        url: `${origin}${callbackPath}?code=code-1&state=${cascadeFlow.state}`,
+      }),
+    });
+    if (!cascadeCallback.ok) {
+      throw new Error("Callback did not succeed.");
+    }
+    absorbCookies({ headers: cascadeCallback.headers, jar: cascadeRun.jar });
+
+    const cascadeSignOut = await cascadeRun.auth.handleSignOut({
+      request: request({
+        jar: cascadeRun.jar,
+        method: "POST",
+        originHeader: origin,
+        url: `${origin}/api/auth/signout`,
+      }),
+    });
+    expect(cascadeSignOut.ok).toBe(true);
+    const cascadeRevocations = cascadeFetch.mock.calls
+      .filter(
+        (call) =>
+          String(call[0]) === vercelProvider.metadata.revocation_endpoint
+      )
+      .map((call) => {
+        const body = new URLSearchParams(String(call[1]?.body));
+        return {
+          token: body.get("token"),
+          tokenTypeHint: body.get("token_type_hint"),
+        };
+      });
+    expect(cascadeRevocations).toEqual([
+      { token: "access-cascade", tokenTypeHint: "access_token" },
+    ]);
+
+    const tokenPolicyRun = createTestAuth({ provider: tokenPolicyProvider });
+    const tokenPolicyAuth = await tokenPolicyRun.auth.handleAuthorize({
+      request: request({
+        jar: tokenPolicyRun.jar,
+        method: "POST",
+        originHeader: origin,
+        url: `${origin}/api/auth/authorize`,
+      }),
+    });
+    if (!tokenPolicyAuth.ok) {
+      throw new Error("Authorization did not start.");
+    }
+    absorbCookies({
+      headers: tokenPolicyAuth.headers,
+      jar: tokenPolicyRun.jar,
+    });
+    const tokenPolicyFlow = await readFlowCookie({
+      callbackPath,
+      cookieJar: tokenPolicyRun.jar,
+      onUnsealError: () => undefined,
+      password,
+      secureCookies: true,
+    });
+    if (!tokenPolicyFlow) {
+      throw new Error("Flow cookie was not written.");
+    }
+
+    const tokenPolicyIdToken = await idToken(tokenPolicyFlow.nonce);
+    const tokenPolicyFetch = vi.fn<
+      (input: string, init?: RequestInit) => Promise<Response>
+    >((input) => {
+      const url = String(input);
+      if (url === tokenPolicyProvider.metadata.jwks_uri) {
+        return Promise.resolve(Response.json(jwks));
+      }
+      if (url === tokenPolicyProvider.metadata.token_endpoint) {
+        return Promise.resolve(
+          Response.json({
+            // biome-ignore lint/style/useNamingConvention: OAuth protocol field name
+            access_token: "access-token-policy",
+            // biome-ignore lint/style/useNamingConvention: OAuth protocol field name
+            expires_in: 3600,
+            // biome-ignore lint/style/useNamingConvention: OAuth protocol field name
+            id_token: tokenPolicyIdToken,
+            // biome-ignore lint/style/useNamingConvention: OAuth protocol field name
+            refresh_token: "refresh-token-policy",
+          })
+        );
+      }
+      if (url === tokenPolicyProvider.metadata.revocation_endpoint) {
+        return Promise.resolve(new Response(null, { status: 200 }));
+      }
+      return Promise.reject(new Error(`Unexpected fetch: ${url}`));
+    });
+    vi.stubGlobal("fetch", tokenPolicyFetch);
+
+    const tokenPolicyCallback = await tokenPolicyRun.auth.handleCallback({
+      request: request({
+        jar: tokenPolicyRun.jar,
+        url: `${origin}${callbackPath}?code=code-2&state=${tokenPolicyFlow.state}`,
+      }),
+    });
+    if (!tokenPolicyCallback.ok) {
+      throw new Error("Callback did not succeed.");
+    }
+    absorbCookies({
+      headers: tokenPolicyCallback.headers,
+      jar: tokenPolicyRun.jar,
+    });
+
+    tokenPolicyFetch.mockImplementation((input, init) => {
+      const url = String(input);
+      if (url === tokenPolicyProvider.metadata.revocation_endpoint) {
+        const body = new URLSearchParams(String(init?.body));
+        if (body.get("token_type_hint") === "access_token") {
+          return Promise.resolve(new Response(null, { status: 500 }));
+        }
+        return Promise.resolve(new Response(null, { status: 200 }));
+      }
+      return Promise.reject(new Error(`Unexpected fetch: ${url}`));
+    });
+
+    const tokenPolicySignOut = await tokenPolicyRun.auth.handleSignOut({
+      request: request({
+        jar: tokenPolicyRun.jar,
+        method: "POST",
+        originHeader: origin,
+        url: `${origin}/api/auth/signout`,
+      }),
+    });
+    expect(tokenPolicySignOut.ok).toBe(true);
+    absorbCookies({
+      headers: tokenPolicySignOut.headers,
+      jar: tokenPolicyRun.jar,
+    });
+    await expect(tokenPolicyRun.auth.getCurrentUser()).resolves.toBeUndefined();
+    expect(tokenPolicyRun.events).toEqual([{ type: "revocation_failed" }]);
+
+    const tokenPolicyRevocations = tokenPolicyFetch.mock.calls
+      .filter(
+        (call) =>
+          String(call[0]) === tokenPolicyProvider.metadata.revocation_endpoint
+      )
+      .map((call) => {
+        const body = new URLSearchParams(String(call[1]?.body));
+        return {
+          token: body.get("token"),
+          tokenTypeHint: body.get("token_type_hint"),
+        };
+      });
+    expect(tokenPolicyRevocations).toEqual([
+      { token: "access-token-policy", tokenTypeHint: "access_token" },
+      { token: "refresh-token-policy", tokenTypeHint: "refresh_token" },
+    ]);
   });
 });

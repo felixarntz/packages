@@ -40,7 +40,8 @@ import {
   getClientSecretAuthMethod,
   type OauthClient,
   refreshAccessToken,
-  revokeAccessToken,
+  revokeToken,
+  type TokenTypeHint,
 } from "./token-endpoint";
 import { refreshWithSharedStore } from "./token-refresh";
 
@@ -728,17 +729,15 @@ export function createAuth(resolveConfig: () => AuthConfig): Auth {
 
       if (
         session?.providerId === current.config.provider.id &&
-        session.accessToken &&
         current.config.provider.metadata.revocation_endpoint
       ) {
-        try {
-          await revokeAccessToken({
-            accessToken: session.accessToken,
-            client: current.config.client,
-            provider: current.config.provider,
-            requestTimeout: current.requestTimeout,
-          });
-        } catch {
+        const revocationOk = await revokeSessionTokens({
+          client: current.config.client,
+          provider: current.config.provider,
+          requestTimeout: current.requestTimeout,
+          session,
+        });
+        if (!revocationOk) {
           current.emit({ type: "revocation_failed" });
         }
       }
@@ -756,6 +755,51 @@ export function createAuth(resolveConfig: () => AuthConfig): Auth {
 
     isUserSignedIn: async () => Boolean(await getRuntime().readActiveSession()),
   };
+}
+
+/**
+ * Revokes the session's access token, and its refresh token when the provider
+ * does not cascade access-token revocation. Returns `false` if any revocation
+ * request failed.
+ */
+async function revokeSessionTokens(opts: {
+  client: OauthClient;
+  provider: OauthProvider;
+  requestTimeout: number;
+  session: SessionCookieData;
+}): Promise<boolean> {
+  const tokensToRevoke: { token: string; tokenTypeHint: TokenTypeHint }[] = [];
+
+  if (opts.session.accessToken) {
+    tokensToRevoke.push({
+      token: opts.session.accessToken,
+      tokenTypeHint: "access_token",
+    });
+  }
+
+  if (
+    opts.provider.revocationPolicy !== "cascade" &&
+    opts.session.refreshToken
+  ) {
+    tokensToRevoke.push({
+      token: opts.session.refreshToken,
+      tokenTypeHint: "refresh_token",
+    });
+  }
+
+  const results = await Promise.allSettled(
+    tokensToRevoke.map(({ token, tokenTypeHint }) =>
+      revokeToken({
+        client: opts.client,
+        provider: opts.provider,
+        requestTimeout: opts.requestTimeout,
+        token,
+        tokenTypeHint,
+      })
+    )
+  );
+
+  return results.every((result) => result.status === "fulfilled");
 }
 
 /** Builds consistent no-store headers for auth redirects and cookie updates. */

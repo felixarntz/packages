@@ -41,6 +41,15 @@ export interface OpenIdProviderMetadata {
 }
 
 /**
+ * Provider revocation behavior when an access token is revoked:
+ * - `"token"`: revoking an access token invalidates only that token; refresh
+ *   tokens must be revoked separately.
+ * - `"cascade"`: revoking an access token also invalidates its associated
+ *   refresh token.
+ */
+export type RevocationPolicy = "token" | "cascade";
+
+/**
  * Provider identity and discovery metadata required by the OAuth/OIDC flow.
  * `id` must remain stable because it is stored with each session.
  */
@@ -53,4 +62,9 @@ export interface OauthProvider {
   readonly defaultScopes: readonly string[];
   readonly id: string;
   readonly metadata: OpenIdProviderMetadata;
+  /**
+   * Whether revoking an access token cascades to its associated refresh token.
+   * Defaults to `"token"`.
+   */
+  readonly revocationPolicy?: RevocationPolicy;
 }

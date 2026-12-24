@@ -89,15 +89,19 @@ export function refreshAccessToken(opts: {
   });
 }
 
+/** RFC 7009 token type hint submitted to a provider's revocation endpoint. */
+export type TokenTypeHint = "access_token" | "refresh_token";
+
 /**
- * Revokes an access token when the provider publishes a revocation endpoint.
+ * Revokes an OAuth token when the provider publishes a revocation endpoint.
  * A non-success response or network failure rejects so the caller can record a
  * best-effort revocation failure while still clearing the local session.
  */
-export async function revokeAccessToken(opts: {
+export async function revokeToken(opts: {
   provider: OauthProvider;
   client: OauthClient;
-  accessToken: string;
+  token: string;
+  tokenTypeHint: TokenTypeHint;
   requestTimeout: number;
 }): Promise<void> {
   const endpoint = opts.provider.metadata.revocation_endpoint;
@@ -107,9 +111,9 @@ export async function revokeAccessToken(opts: {
   }
 
   const values = new URLSearchParams({
-    token: opts.accessToken,
+    token: opts.token,
     // biome-ignore lint/style/useNamingConvention: OAuth protocol field name
-    token_type_hint: "access_token",
+    token_type_hint: opts.tokenTypeHint,
   });
   const headers = new Headers({
     "Content-Type": "application/x-www-form-urlencoded",
@@ -134,6 +138,26 @@ export async function revokeAccessToken(opts: {
   if (!response.ok) {
     throw new Error("The provider rejected token revocation.");
   }
+}
+
+/**
+ * Revokes an access token when the provider publishes a revocation endpoint.
+ * A non-success response or network failure rejects so the caller can record a
+ * best-effort revocation failure while still clearing the local session.
+ */
+export function revokeAccessToken(opts: {
+  provider: OauthProvider;
+  client: OauthClient;
+  accessToken: string;
+  requestTimeout: number;
+}): Promise<void> {
+  return revokeToken({
+    client: opts.client,
+    provider: opts.provider,
+    requestTimeout: opts.requestTimeout,
+    token: opts.accessToken,
+    tokenTypeHint: "access_token",
+  });
 }
 
 /** Performs a form-encoded request to the provider's token endpoint. */

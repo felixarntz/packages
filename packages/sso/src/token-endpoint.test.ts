@@ -4,6 +4,7 @@ import {
   exchangeAuthorizationCode,
   refreshAccessToken,
   revokeAccessToken,
+  revokeToken,
 } from "./token-endpoint";
 
 const provider = createVercelProvider();
@@ -252,6 +253,29 @@ describe("revokeAccessToken", () => {
       "urn:ietf:params:oauth:client-assertion-type:jwt-bearer"
     );
     expect(assertionBody.get("client_secret")).toBeNull();
+  });
+
+  it("sends the requested token_type_hint in revokeToken", async () => {
+    const fetchMock = vi.fn<
+      (input: string, init?: RequestInit) => Promise<Response>
+    >(() => Promise.resolve(new Response(null, { status: 200 })));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await revokeToken({
+      client,
+      provider,
+      requestTimeout: 5,
+      token: "refresh-1",
+      tokenTypeHint: "refresh_token",
+    });
+
+    const init = fetchMock.mock.calls[0]?.[1];
+    if (!init) {
+      throw new Error("The revocation request was not sent.");
+    }
+    const body = new URLSearchParams(String(init.body));
+    expect(body.get("token")).toBe("refresh-1");
+    expect(body.get("token_type_hint")).toBe("refresh_token");
   });
 });
 
