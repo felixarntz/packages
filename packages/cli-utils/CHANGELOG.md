@@ -1,5 +1,11 @@
 # @felixarntz/cli-utils
 
+## 0.4.1
+
+### Patch Changes
+
+- c047205: fix(cli-utils): fix option handling, atomic writes, and heartbeat cleanup
+
 ## 0.4.0
 
 ### Minor Changes
