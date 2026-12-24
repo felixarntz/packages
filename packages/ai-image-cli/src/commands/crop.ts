@@ -120,6 +120,13 @@ export const handler = async (...handlerArgs: HandlerArgs): Promise<void> => {
     cropDirection = "vertical";
   }
 
+  const maxOffset = Math.max(
+    0,
+    cropDirection === "horizontal"
+      ? originalWidth - cropWidth
+      : originalHeight - cropHeight
+  );
+
   // Use AI to determine optimal crop offset
   logger.info(`Using model ${model} to determine optimal crop position...`);
 
@@ -134,7 +141,7 @@ If there is a person in the image or a small group of people, PRIORITIZE keeping
 If the primary is subject is almost impossible to keep fully visible due to the aspect ratio, provide the offset that preserves as much of the subject as possible.
 `;
 
-  const cropPrompt = `Analyze this image and determine the optimal ${cropDirection === "horizontal" ? "left" : "top"} offset (in pixels) to crop it to ${cropWidth}x${cropHeight} while keeping the primary subject as visible as possible.
+  const cropPrompt = `Analyze this image and determine the optimal ${cropDirection === "horizontal" ? "left" : "top"} offset (in pixels, between 0 and ${maxOffset}) to crop it to ${cropWidth}x${cropHeight} while keeping the primary subject as visible as possible.
 The image is ${originalWidth}x${originalHeight} and we're cropping to aspect ratio ${targetWidth}:${targetHeight}.
 Return only the pixel offset value.`;
 
@@ -168,9 +175,9 @@ Return only the pixel offset value.`;
   });
 
   if (cropDirection === "horizontal") {
-    left = result.output["left"];
+    left = Math.min(Math.max(0, result.output["left"]), maxOffset);
   } else {
-    top = result.output["top"];
+    top = Math.min(Math.max(0, result.output["top"]), maxOffset);
   }
 
   logger.info(
