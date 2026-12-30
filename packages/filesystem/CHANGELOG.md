@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.2
+
+### Patch Changes
+
+- bba52d3: fix(filesystem): honor `abortSignal` when collecting file stream
+
 ## 0.1.1
 
 ### Patch Changes

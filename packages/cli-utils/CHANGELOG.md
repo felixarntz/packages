@@ -1,5 +1,15 @@
 # @felixarntz/cli-utils
 
+## 0.5.0
+
+### Minor Changes
+
+- 5c9f38a: feat(cli-utils): add support for nested command groups and repeatable variadic flags
+
+### Patch Changes
+
+- c047205: fix(cli-utils): fix option handling, atomic writes, and heartbeat cleanup
+
 ## 0.4.0
 
 ### Minor Changes
