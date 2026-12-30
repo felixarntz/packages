@@ -1,5 +1,15 @@
 # @felixarntz/wp-plugins-cli
 
+## 0.2.4
+
+### Patch Changes
+
+- d0473f9: fix(wp-plugins-cli): scope `bump-tested-wp` git commit to readme file only
+- 559b488: fix(wp-plugins-cli): fix changelog pagination and version verification edge cases
+- Updated dependencies [c047205]
+- Updated dependencies [5c9f38a]
+  - @felixarntz/cli-utils@0.5.0
+
 ## 0.2.3
 
 ### Patch Changes
