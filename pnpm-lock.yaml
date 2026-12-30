@@ -48,6 +48,9 @@ importers:
       '@felixarntz/biome':
         specifier: ^0.4.0
         version: 0.4.2
+      '@felixarntz/gv':
+        specifier: workspace:*
+        version: link:packages/gv
       '@types/node':
         specifier: ^24.10.9
         version: 24.10.9

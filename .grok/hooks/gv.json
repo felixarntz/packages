@@ -1,0 +1,15 @@
+{
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "command": "pnpm gv verifiers run --modified",
+            "statusMessage": "Running guideline verifiers",
+            "type": "command"
+          }
+        ]
+      }
+    ]
+  }
+}

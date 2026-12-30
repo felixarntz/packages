@@ -39,6 +39,7 @@
     "@biomejs/biome": "^2.6.4",
     "@changesets/cli": "^2.31.0",
     "@felixarntz/biome": "^0.4.0",
+    "@felixarntz/gv": "workspace:*",
     "@types/node": "^24.10.9",
     "husky": "^9.1.7",
     "konsistent": "^1.0.0-beta",
