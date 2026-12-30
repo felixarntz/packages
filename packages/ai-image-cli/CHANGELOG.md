@@ -1,5 +1,15 @@
 # @felixarntz/ai-image-cli
 
+## 0.1.3
+
+### Patch Changes
+
+- c2bed0c: fix(ai-image-cli): clamp crop offsets
+- dcabb59: fix(ai-image-cli): fix default output paths and validate base64 decoding
+- Updated dependencies [c047205]
+- Updated dependencies [5c9f38a]
+  - @felixarntz/cli-utils@0.5.0
+
 ## 0.1.2
 
 ### Patch Changes
