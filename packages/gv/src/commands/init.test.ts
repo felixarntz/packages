@@ -62,12 +62,38 @@ describe("init command", () => {
     expect(outputText).toContain("Skipped .agents/guidelines/_TEMPLATE.md");
   });
 
-  it("creates .agents/verifiers/package.json when root package.json sets type commonjs", async () => {
-    const dir = await mkdtemp(path.join(tmpdir(), "gv-init-cjs-"));
+  it.each([
+    { label: "type commonjs", manifest: { type: "commonjs" } },
+    { label: "omitted type", manifest: { name: "demo" } },
+  ])(
+    "creates .agents/verifiers/package.json when root package.json has $label",
+    async ({ manifest }) => {
+      const dir = await mkdtemp(path.join(tmpdir(), "gv-init-cjs-"));
+      tempDirs.push(dir);
+      await writeFile(path.join(dir, "package.json"), JSON.stringify(manifest));
+      process.chdir(dir);
+
+      vi.spyOn(process.stdout, "write").mockImplementation(() => true);
+
+      await initHandler({});
+
+      expect(
+        JSON.parse(
+          await readFile(
+            path.join(dir, ".agents/verifiers/package.json"),
+            "utf8"
+          )
+        )
+      ).toEqual({ private: true, type: "module" });
+    }
+  );
+
+  it("skips .agents/verifiers/package.json when root package.json sets type module", async () => {
+    const dir = await mkdtemp(path.join(tmpdir(), "gv-init-esm-"));
     tempDirs.push(dir);
     await writeFile(
       path.join(dir, "package.json"),
-      JSON.stringify({ type: "commonjs" })
+      JSON.stringify({ type: "module" })
     );
     process.chdir(dir);
 
@@ -75,11 +101,9 @@ describe("init command", () => {
 
     await initHandler({});
 
-    expect(
-      JSON.parse(
-        await readFile(path.join(dir, ".agents/verifiers/package.json"), "utf8")
-      )
-    ).toEqual({ private: true, type: "module" });
+    await expect(
+      readFile(path.join(dir, ".agents/verifiers/package.json"), "utf8")
+    ).rejects.toThrow();
   });
 
   it("adds a gv script to package.json when missing and skips when already present", async () => {

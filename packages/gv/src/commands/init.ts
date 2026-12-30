@@ -44,24 +44,22 @@ const SCAFFOLD_FILES: ScaffoldFile[] = [
   },
 ];
 
-const hasExplicitCommonJsRoot = async (
+const rootTreatsScriptsAsCommonJs = async (
   projectRoot: string
 ): Promise<boolean> => {
   if (!(await fileExists({ filePath: "package.json", projectRoot }))) {
-    return false;
+    return true;
   }
   try {
     const manifest: unknown = JSON.parse(
       await readTextFile({ filePath: "package.json", projectRoot })
     );
-    return (
-      manifest !== null &&
-      typeof manifest === "object" &&
-      "type" in manifest &&
-      manifest.type === "commonjs"
-    );
+    if (manifest === null || typeof manifest !== "object") {
+      return true;
+    }
+    return !("type" in manifest) || manifest.type !== "module";
   } catch {
-    return false;
+    return true;
   }
 };
 
@@ -115,7 +113,7 @@ export const handler = async (..._handlerArgs: HandlerArgs): Promise<void> => {
   await mkdir(resolve(projectRoot, GUIDELINES_DIR), { recursive: true });
   await mkdir(resolve(projectRoot, VERIFIERS_DIR), { recursive: true });
 
-  const filesToScaffold = (await hasExplicitCommonJsRoot(projectRoot))
+  const filesToScaffold = (await rootTreatsScriptsAsCommonJs(projectRoot))
     ? [
         ...SCAFFOLD_FILES,
         {
