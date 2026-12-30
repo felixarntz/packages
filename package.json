@@ -25,6 +25,7 @@
     "doctor": "ultracite doctor",
     "felixarntz": "DEBUG=true node ./packages/felixarntz/dist/cli.js",
     "fix": "ultracite fix",
+    "gv": "DEBUG=true node ./packages/gv/dist/cli.js",
     "konsistent": "turbo run konsistent:validate konsistent:check --log-order=grouped --log-prefix=none",
     "konsistent:check": "konsistent",
     "konsistent:validate": "konsistent validate",
