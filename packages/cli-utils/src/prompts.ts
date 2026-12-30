@@ -1,37 +1,43 @@
 import { confirm, isCancel, select, text } from "@clack/prompts";
-import type { Option, OptionsInput } from "./options";
+import type { Option, OptionsInput, OptionValue } from "./options";
+
+const isEmptyRequiredValue = (value: OptionValue): boolean =>
+  (typeof value === "string" && value.trim() === "") ||
+  (Array.isArray(value) && value.length === 0);
+
+const getPromptMessage = (option: Option): string => {
+  // Not-so-great fallback. Always provide descriptions!
+  if (option.description && option.boolean) {
+    return `Set ${lowercaseFirstLetter(option.description)}`;
+  }
+  if (option.description && option.choices) {
+    return `Select the ${lowercaseFirstLetter(option.description)}`;
+  }
+  if (option.description) {
+    return `Enter the ${lowercaseFirstLetter(option.description)}`;
+  }
+  if (option.boolean) {
+    return `Set whether to enable '${option.name}'`;
+  }
+  if (option.choices) {
+    return `Select the value for '${option.name}'`;
+  }
+  return `Enter the value for '${option.name}'`;
+};
 
 export const promptMissingOption = async (opts: {
-  inputValue?: string | boolean;
+  inputValue?: OptionValue;
   option: Option;
-}): Promise<string | boolean> => {
+}): Promise<OptionValue> => {
   const { inputValue, option } = opts;
   if (inputValue !== undefined) {
-    if (
-      option.required &&
-      typeof inputValue === "string" &&
-      inputValue.trim() === ""
-    ) {
+    if (option.required && isEmptyRequiredValue(inputValue)) {
       throw new Error(`Missing required option: --${option.name}`);
     }
     return inputValue;
   }
 
-  let message = "";
-  // Not-so-great fallback. Always provide descriptions!
-  if (option.description && option.boolean) {
-    message = `Set ${lowercaseFirstLetter(option.description)}`;
-  } else if (option.description && option.choices) {
-    message = `Select the ${lowercaseFirstLetter(option.description)}`;
-  } else if (option.description) {
-    message = `Enter the ${lowercaseFirstLetter(option.description)}`;
-  } else if (option.boolean) {
-    message = `Set whether to enable '${option.name}'`;
-  } else if (option.choices) {
-    message = `Select the value for '${option.name}'`;
-  } else {
-    message = `Enter the value for '${option.name}'`;
-  }
+  const message = getPromptMessage(option);
 
   if (option.boolean) {
     const value = await confirm({

@@ -1,6 +1,29 @@
 import { readTextFile } from "./fs";
-import type { Option, OptionsInput } from "./options";
+import type { Option, OptionsInput, OptionValue } from "./options";
 import { normalizeAbsolutePath } from "./paths";
+
+const isMissingValue = (value: OptionValue | undefined): boolean =>
+  value === undefined || (Array.isArray(value) && value.length === 0);
+
+const resolveOptionValue = (opts: {
+  option: Option;
+  value?: OptionValue;
+}): OptionValue | undefined => {
+  const { option, value } = opts;
+  if (isMissingValue(value)) {
+    if (option.defaults !== undefined) {
+      return option.variadic ? [option.defaults] : option.defaults;
+    }
+    if (option.required) {
+      throw new Error(`Missing required option: --${option.name}`);
+    }
+    return value;
+  }
+  if (option.required && typeof value === "string" && value.trim() === "") {
+    throw new Error(`Missing required option: --${option.name}`);
+  }
+  return value;
+};
 
 export const parseFileOptions = async (opts: {
   fileOptionNames: string[];
@@ -48,19 +71,12 @@ export const parseAndValidateFileOptions = async (opts: {
       continue;
     }
 
-    const value = completeOptionsInput[option.name];
-    if (value === undefined) {
-      if (option.defaults !== undefined) {
-        completeOptionsInput[option.name] = option.defaults;
-      } else if (option.required) {
-        throw new Error(`Missing required option: --${option.name}`);
-      }
-    } else if (
-      option.required &&
-      typeof value === "string" &&
-      value.trim() === ""
-    ) {
-      throw new Error(`Missing required option: --${option.name}`);
+    const resolved = resolveOptionValue({
+      option,
+      value: completeOptionsInput[option.name],
+    });
+    if (resolved !== undefined) {
+      completeOptionsInput[option.name] = resolved;
     }
   }
 

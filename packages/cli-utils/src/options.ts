@@ -17,13 +17,15 @@ import {
 import { logger } from "./logger";
 import { promptMissingOptions } from "./prompts";
 
-export type CommandFlags = Record<string, string | boolean | undefined>;
+export type OptionValue = string | string[] | boolean;
+
+export type CommandFlags = Record<string, OptionValue | undefined>;
 
 export type HandlerArgs = [CommandFlags, ...unknown[]];
 
 export type Handler = CommandFunction<CommandFlags, unknown[], CommandContext>;
 
-export type OptionsInput = Record<string, string | boolean>;
+export type OptionsInput = Record<string, OptionValue>;
 
 export interface Option {
   alias?: string;
@@ -95,6 +97,11 @@ const toPositionalParameter = (option: Option) => {
 
 const toFlagParameter = (option: Option) => {
   if (option.boolean) {
+    if (option.variadic) {
+      throw new Error(
+        `Flag "--${option.name}" cannot be both boolean and variadic`
+      );
+    }
     return {
       brief: option.description,
       kind: "boolean" as const,
@@ -102,12 +109,32 @@ const toFlagParameter = (option: Option) => {
     };
   }
   if (option.choices) {
+    if (option.variadic) {
+      return {
+        brief: option.description,
+        kind: "enum" as const,
+        optional: true as const,
+        placeholder: option.name,
+        values: option.choices,
+        variadic: true as const,
+      };
+    }
     return {
       brief: option.description,
       kind: "enum" as const,
       optional: true as const,
       placeholder: option.name,
       values: option.choices,
+    };
+  }
+  if (option.variadic) {
+    return {
+      brief: option.description,
+      kind: "parsed" as const,
+      optional: true as const,
+      parse: parseValue(option),
+      placeholder: option.name,
+      variadic: true as const,
     };
   }
   return {
@@ -173,98 +200,142 @@ export interface CliCommand {
   options: Option[];
 }
 
-export const runCli = async (opts: {
-  name: string;
+export interface CliCommandGroup {
+  aliases?: string[];
+  commands: CliCommandEntry[];
   description: string;
-  commands: CliCommand[];
-}): Promise<void> => {
-  const { name, description, commands } = opts;
-  const routes: Record<string, ReturnType<typeof buildCommand>> = Object.create(
-    null
+  name: string;
+}
+
+export type CliCommandEntry = CliCommand | CliCommandGroup;
+
+type RouteTarget =
+  | ReturnType<typeof buildCommand>
+  | ReturnType<typeof buildRouteMap>;
+
+const isCliCommandGroup = (entry: CliCommandEntry): entry is CliCommandGroup =>
+  "commands" in entry;
+
+const buildCliCommand = (
+  command: CliCommand
+): ReturnType<typeof buildCommand> => {
+  const positionalOptions = command.options.filter(
+    (option) => option.positional
   );
+  if (positionalOptions.length > 1) {
+    throw new Error(
+      `Command "${command.name}" defines more than one positional argument`
+    );
+  }
+
+  const flags: Record<
+    string,
+    ReturnType<typeof toFlagParameter>
+  > = Object.create(null);
+  const flagAliases: Record<string, string> = Object.create(null);
+  for (const option of command.options) {
+    if (option.positional) {
+      continue;
+    }
+    flags[option.name] = toFlagParameter(option);
+    if (option.alias) {
+      flagAliases[option.alias] = option.name;
+    }
+  }
+
+  const [positionalOption] = positionalOptions;
+  const positional = (() => {
+    if (!positionalOption) {
+      return;
+    }
+    if (positionalOption.variadic) {
+      return {
+        kind: "array" as const,
+        minimum: positionalOption.required ? 1 : 0,
+        parameter: toPositionalParameter(positionalOption),
+      };
+    }
+    return {
+      kind: "tuple" as const,
+      parameters: [toPositionalParameter(positionalOption)],
+    };
+  })();
+
+  /*
+   * Flag and positional definitions are built from the runtime Option list, so the
+   * generic command builder cannot infer them. The assertion keeps that dynamic
+   * registration while still passing a Stricli command builder argument.
+   */
+  const parameters: {
+    aliases: Record<string, string>;
+    flags: Record<string, ReturnType<typeof toFlagParameter>>;
+    positional?: NonNullable<typeof positional>;
+  } = {
+    aliases: flagAliases,
+    flags,
+  };
+  if (positional) {
+    parameters.positional = positional;
+  }
+  const builderArguments = {
+    docs: { brief: command.description },
+    func: withErrorHandling(command.handler) as CommandFunction<
+      BaseFlags,
+      BaseArgs,
+      CommandContext
+    >,
+    parameters,
+  } as CommandBuilderArguments<BaseFlags, BaseArgs, CommandContext>;
+
+  return buildCommand(builderArguments);
+};
+
+const buildCliRouteMap = (opts: {
+  commands: CliCommandEntry[];
+  description: string;
+  groupName?: string;
+}): ReturnType<typeof buildRouteMap> => {
+  const { commands, description, groupName } = opts;
+  if (commands.length === 0) {
+    throw new Error(
+      groupName
+        ? `Command group "${groupName}" must define at least one command`
+        : "CLI must define at least one command"
+    );
+  }
+
+  const routes: Record<string, RouteTarget> = Object.create(null);
   const routeAliases: Record<string, string> = Object.create(null);
 
-  for (const command of commands) {
-    const routeName = toCamelCaseRouteName(command.name);
-    const positionalOptions = command.options.filter(
-      (option) => option.positional
-    );
-    if (positionalOptions.length > 1) {
-      throw new Error(
-        `Command "${command.name}" defines more than one positional argument`
-      );
-    }
+  for (const entry of commands) {
+    const routeName = toCamelCaseRouteName(entry.name);
+    routes[routeName] = isCliCommandGroup(entry)
+      ? buildCliRouteMap({
+          commands: entry.commands,
+          description: entry.description,
+          groupName: entry.name,
+        })
+      : buildCliCommand(entry);
 
-    const flags: Record<
-      string,
-      ReturnType<typeof toFlagParameter>
-    > = Object.create(null);
-    const flagAliases: Record<string, string> = Object.create(null);
-    for (const option of command.options) {
-      if (option.positional) {
-        continue;
-      }
-      flags[option.name] = toFlagParameter(option);
-      if (option.alias) {
-        flagAliases[option.alias] = option.name;
-      }
-    }
-
-    const [positionalOption] = positionalOptions;
-    const positional = (() => {
-      if (!positionalOption) {
-        return;
-      }
-      if (positionalOption.variadic) {
-        return {
-          kind: "array" as const,
-          minimum: positionalOption.required ? 1 : 0,
-          parameter: toPositionalParameter(positionalOption),
-        };
-      }
-      return {
-        kind: "tuple" as const,
-        parameters: [toPositionalParameter(positionalOption)],
-      };
-    })();
-
-    /*
-     * Flag and positional definitions are built from the runtime Option list, so the
-     * generic command builder cannot infer them. The assertion keeps that dynamic
-     * registration while still passing a Stricli command builder argument.
-     */
-    const parameters: {
-      aliases: Record<string, string>;
-      flags: Record<string, ReturnType<typeof toFlagParameter>>;
-      positional?: NonNullable<typeof positional>;
-    } = {
-      aliases: flagAliases,
-      flags,
-    };
-    if (positional) {
-      parameters.positional = positional;
-    }
-    const builderArguments = {
-      docs: { brief: command.description },
-      func: withErrorHandling(command.handler) as CommandFunction<
-        BaseFlags,
-        BaseArgs,
-        CommandContext
-      >,
-      parameters,
-    } as CommandBuilderArguments<BaseFlags, BaseArgs, CommandContext>;
-    routes[routeName] = buildCommand(builderArguments);
-
-    for (const alias of command.aliases ?? []) {
+    for (const alias of entry.aliases ?? []) {
       routeAliases[alias] = routeName;
     }
   }
 
-  const routeMap = buildRouteMap({
+  return buildRouteMap({
     aliases: routeAliases,
     docs: { brief: description },
     routes,
   });
+};
+
+export const runCli = async (opts: {
+  name: string;
+  description: string;
+  commands: CliCommandEntry[];
+}): Promise<void> => {
+  const { name, description, commands } = opts;
+  const routeMap = buildCliRouteMap({ commands, description });
   const app = buildApplication(routeMap, {
     name,
     scanner: { caseStyle: "allow-kebab-for-camel" },

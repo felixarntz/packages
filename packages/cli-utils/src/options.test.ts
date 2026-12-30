@@ -332,4 +332,181 @@ describe("runCli", () => {
 
     expect(process.exitCode).toBe(1);
   });
+
+  it("dispatches nested command groups and group aliases", async () => {
+    const seen: unknown[] = [];
+    process.argv = ["node", "gv", "g", "discover", "--modified"];
+
+    await runCli({
+      commands: [
+        {
+          aliases: ["g"],
+          commands: [
+            {
+              description: "Discovers guidelines",
+              handler: (...handlerArgs: HandlerArgs) => {
+                seen.push(getOpt(handlerArgs));
+              },
+              name: "discover",
+              options: [
+                {
+                  boolean: true,
+                  description: "Check modified files",
+                  name: "modified",
+                },
+              ],
+            },
+          ],
+          description: "Manage guidelines",
+          name: "guidelines",
+        },
+      ],
+      description: "Guidelines and verifiers",
+      name: "gv",
+    });
+
+    expect(seen).toEqual([{ modified: true }]);
+  });
+
+  it("parses repeatable variadic parsed and enum flags", async () => {
+    const seen: unknown[] = [];
+    process.argv = [
+      "node",
+      "gv",
+      "discover",
+      "--paths",
+      "src/a.ts",
+      "--paths",
+      "src/b.ts",
+      "--format",
+      "json",
+      "--format",
+      "text",
+    ];
+
+    await runCli({
+      commands: [
+        {
+          description: "Discovers guidelines",
+          handler: (...handlerArgs: HandlerArgs) => {
+            seen.push(getOpt(handlerArgs));
+          },
+          name: "discover",
+          options: [
+            {
+              description: "Paths to inspect",
+              name: "paths",
+              variadic: true,
+            },
+            {
+              choices: ["json", "text"],
+              description: "Output formats",
+              name: "format",
+              variadic: true,
+            },
+          ],
+        },
+      ],
+      description: "Guidelines and verifiers",
+      name: "gv",
+    });
+
+    expect(seen).toEqual([
+      {
+        format: ["json", "text"],
+        paths: ["src/a.ts", "src/b.ts"],
+      },
+    ]);
+  });
+
+  it("rejects an empty command group", async () => {
+    await expect(
+      runCli({
+        commands: [
+          {
+            commands: [],
+            description: "Empty group",
+            name: "empty",
+          },
+        ],
+        description: "Demo",
+        name: "demo",
+      })
+    ).rejects.toThrow('Command group "empty" must define at least one command');
+  });
+
+  it("rejects a flag that is both boolean and variadic", async () => {
+    await expect(
+      runCli({
+        commands: [
+          {
+            description: "Invalid flag",
+            handler: () => undefined,
+            name: "invalid",
+            options: [
+              {
+                boolean: true,
+                description: "Bad flag",
+                name: "bad",
+                variadic: true,
+              },
+            ],
+          },
+        ],
+        description: "Demo",
+        name: "demo",
+      })
+    ).rejects.toThrow('Flag "--bad" cannot be both boolean and variadic');
+  });
+
+  it("validates required variadic flags and applies defaults via withCommandOptions", async () => {
+    const seen: CommandFlags[] = [];
+    const wrappedRequired = withCommandOptions({
+      command: {
+        description: "Requires paths",
+        handler: () => undefined,
+        name: "check",
+        options: [
+          {
+            description: "Paths",
+            name: "paths",
+            required: true,
+            variadic: true,
+          },
+        ],
+      },
+    });
+
+    await expect(
+      runCommand({
+        command: wrappedRequired,
+        flags: { paths: [] },
+      })
+    ).rejects.toThrow("Missing required option: --paths");
+
+    const wrappedDefault = withCommandOptions({
+      command: {
+        description: "Default paths",
+        handler: (flags) => {
+          seen.push(flags);
+        },
+        name: "check",
+        options: [
+          {
+            defaults: "src",
+            description: "Paths",
+            name: "paths",
+            variadic: true,
+          },
+        ],
+      },
+    });
+
+    await runCommand({
+      command: wrappedDefault,
+      flags: { paths: [] },
+    });
+
+    expect(seen).toEqual([{ paths: ["src"] }]);
+  });
 });

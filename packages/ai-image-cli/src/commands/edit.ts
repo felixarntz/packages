@@ -6,6 +6,7 @@ import {
   normalizeAbsolutePath,
   type Option,
   type OptionsInput,
+  type OptionValue,
   runWithHeartbeat,
 } from "@felixarntz/cli-utils";
 import { type FilePart, generateText, type ModelMessage } from "ai";
@@ -63,7 +64,7 @@ interface CommandConfig {
 }
 
 const parseOptions = (opt: OptionsInput): CommandConfig => {
-  const outputOption: string | boolean | undefined = opt["output"];
+  const outputOption: OptionValue | undefined = opt["output"];
   const config: CommandConfig = {
     model: String(opt["model"]),
     output: String(outputOption ?? "output"),
