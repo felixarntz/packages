@@ -1,5 +1,11 @@
 # @felixarntz/gv
 
+## 0.1.1
+
+### Patch Changes
+
+- b01c8be: fix(gv): ensure `gv init` writes `package.json` to `.agents/verifiers` under correct circumstances
+
 ## 0.1.0
 
 ### Minor Changes
